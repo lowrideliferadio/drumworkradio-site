@@ -1,5 +1,5 @@
 /* Ported from the Lowride Life Radio control room front end (owner's code) for Drum Work Radio by tools/port-lowride.py.
-   API calls go through stream/lr/bridge.js: real station API when stream/config.js has API_BASE, otherwise the labeled DEMO mock (stream/lr/mock.js). */
+   API calls go through stream/lr/bridge.js: real station API when stream/config.js has API_BASE, otherwise the labeled DEMO (lr/demo-core.js + lr/mock.js). */
 /* ON AIR STUDIO — GO LIVE + Voice FX (voice changer) + Sound FX pads, all mixed in the browser with Web Audio.
    Air bus  = what goes out when live from this browser (music bed + mic + drops) → MediaRecorder → /ws/live-source relay.
    Monitor  = your speakers/headphones (music, drops, and the mic only when its CUE is lit). */

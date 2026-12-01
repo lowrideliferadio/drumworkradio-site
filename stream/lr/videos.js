@@ -1,5 +1,5 @@
 /* Ported from the Lowride Life Radio control room front end (owner's code) for Drum Work Radio by tools/port-lowride.py.
-   API calls go through stream/lr/bridge.js: real station API when stream/config.js has API_BASE, otherwise the labeled DEMO mock (stream/lr/mock.js). */
+   API calls go through stream/lr/bridge.js: real station API when stream/config.js has API_BASE, otherwise the labeled DEMO (lr/demo-core.js + lr/mock.js). */
 /* VIDEOS — MP4 clips for the video player under the video deck on the public site.
    Uses the station's existing endpoints (same ones the /studio phone remote's F5 VIDEO tab uses):
    GET /api/videos · POST /api/videos?title=… (multipart, server converts to H.264 + poster) · PATCH /api/videos/:id · PUT /api/videos/order · DELETE /api/videos/:id

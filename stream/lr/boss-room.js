@@ -1,5 +1,5 @@
 /* Ported from the Lowride Life Radio control room front end (owner's code) for Drum Work Radio by tools/port-lowride.py.
-   API calls go through stream/lr/bridge.js: real station API when stream/config.js has API_BASE, otherwise the labeled DEMO mock (stream/lr/mock.js). */
+   API calls go through stream/lr/bridge.js: real station API when stream/config.js has API_BASE, otherwise the labeled DEMO (lr/demo-core.js + lr/mock.js). */
 /* Original high-detail pixel control room for The Boss and Host Two. Layout inspired by the owner's sketch; all art and code are original. No third-party game assets. Host Two reuses a recolor of the Boss sprite. */
 (function (global) {
   'use strict';

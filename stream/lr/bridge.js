@@ -4,8 +4,7 @@
        API_BASE set (stream/config.js)  -> the real station API (API_BASE replaces the "/api" prefix)
        API_BASE empty                   -> the labeled DEMO mock (lr/mock.js), nothing leaves the browser
    - DW_LR.socket(path): WebSocket to the station (connected) or a local stand-in that sends nothing (demo).
-   - Marks the Lowride page wrappers (#p-onair, #p-events, #p-mgr, #p-videos, #p-listeners) with .on
-     when their DW page is showing, so the ported code's "only when visible" polling keeps working. */
+   The page itself is the Lowride control room markup, so it signs in with its own login card. */
 (function () {
   'use strict';
   const ST = window.DW_STATION || {};
@@ -64,9 +63,19 @@
   };
   /* WebSocket */
   class DemoSocket {
-    constructor(url) { this.url = url; this.readyState = 0; this.binaryType = 'arraybuffer'; setTimeout(() => { this.readyState = 1; this.onopen && this.onopen({}); setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ type: 'status', state: 'live', demo: true }) }), 900); }, 300); }
+    constructor(url) {
+      this.url = url; this.readyState = 0; this.binaryType = 'arraybuffer'; const feed = /^\/ws(\?|$)/.test(url);
+      setTimeout(() => {
+        this.readyState = 1; this.onopen && this.onopen({});
+        if (feed) { const push = () => { try {
+          const np = window.DW_LR_MOCK.route('GET', '/api/nowplaying'), ls = window.DW_LR_MOCK.route('GET', '/api/listeners');
+          this.onmessage && this.onmessage({ data: JSON.stringify({ type: 'nowplaying', data: np }) });
+          this.onmessage && this.onmessage({ data: JSON.stringify({ type: 'listeners', data: { current: ls.current, peak_today: ls.peak_today, peak_all_time: ls.peak_all_time } }) });
+        } catch (e) {} }; push(); this._t = setInterval(push, 3000); }
+      }, 30);
+    }
     send() { /* demo: audio stays in this browser; nothing is sent */ }
-    close() { if (this.readyState === 3) return; this.readyState = 3; setTimeout(() => this.onclose && this.onclose({ code: 1000 }), 0); }
+    close() { clearInterval(this._t); if (this.readyState === 3) return; this.readyState = 3; setTimeout(() => this.onclose && this.onclose({ code: 1000 }), 0); }
   }
   function socket(path) { if (demo) return new DemoSocket(path); return new WebSocket(ORIGIN.replace(/^http/, 'ws') + path); }
   /* Lowride api() helper */
@@ -80,45 +89,9 @@
     return r.json();
   }
   window.ETB_API = api;
-  window.toastCR = (t) => { if (window.DWS && DWS.toast) DWS.toast(t); };
-  window.NP_STATE = { mode: demo ? 'demo' : 'auto' };
-  window.DW_LR = { demo, base: BASE, socket, remote, api };
+  /* track art: the station serves /api/art/:id; the demo has one placeholder cover */
+  const art = (id) => demo ? 'assets/art-station.jpg' : BASE + '/art/' + id;
+  window.DW_LR = { demo, base: BASE, socket, remote, api, art };
   if (demo) document.documentElement.classList.add('lr-demo');
 
-  /* login (connected mode only): same flow as the Lowride page (auth/login, then auth/totp when asked) */
-  function openLogin() {
-    if (demo) return;
-    let d = document.getElementById('lrLogin');
-    if (!d) {
-      d = document.createElement('dialog'); d.id = 'lrLogin'; d.className = 'win lr-login';
-      d.innerHTML = '<header class="titlebar"><h2>SIGN IN TO THE STATION</h2></header><div class="win-body"><form class="form" id="loginF" autocomplete="on"><label>ACCOUNT<input id="user" autocomplete="username" placeholder="owner"></label><label>PASSWORD<input id="pw" type="password" autocomplete="current-password"></label><label id="totpL" hidden>6-DIGIT CODE<input id="totp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><p class="fine" id="loginErr" role="alert"></p><div class="rowbtn"><button class="chip" type="submit">SIGN IN</button><button class="chip" type="button" value="cancel" id="loginX">CANCEL</button></div></form></div>';
-      document.body.appendChild(d);
-      d.querySelector('#loginX').onclick = () => { d.close(); document.body.classList.remove('need-login'); };
-      d.querySelector('#loginF').onsubmit = async (e) => {
-        e.preventDefault(); const err = d.querySelector('#loginErr'); err.textContent = '';
-        try {
-          let r; const tl = d.querySelector('#totpL');
-          if (!tl.hidden) r = await api('/api/auth/totp', { method: 'POST', body: JSON.stringify({ code: d.querySelector('#totp').value.trim() }), silent: true });
-          else r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: d.querySelector('#user').value.trim() || 'owner', password: d.querySelector('#pw').value }), silent: true });
-          if (r && r.next === '2fa') { if ((r.methods || []).includes('totp')) { tl.hidden = false; d.querySelector('#totp').focus(); err.textContent = 'Enter the 6-digit code from your authenticator app'; } else err.textContent = 'This account needs a passkey. Sign in on the station first, then come back.'; return; }
-          d.querySelector('#pw').value = ''; d.close(); document.body.classList.remove('need-login'); if (window.mgrAfterLogin) window.mgrAfterLogin();
-        } catch (x) { err.textContent = /429|locked/i.test(x.message) ? 'Too many attempts. Wait and try again.' : 'Wrong account, password or code'; }
-      };
-    }
-    document.body.classList.add('need-login'); if (!d.open) try { d.showModal(); } catch (e) {}
-  }
-  window.dwOpenLogin = openLogin;
-  new MutationObserver(() => { if (!demo && document.body.classList.contains('need-login')) openLogin(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-
-  /* page wrappers get .on while their page shows */
-  const WRAP = { onair: ['p-onair'], group: ['p-events'], manager: ['p-mgr'], videos: ['p-videos'], listeners: ['p-listeners'], library: ['p-library'] };
-  let last = '';
-  function onPage(t) {
-    Object.keys(WRAP).forEach((k) => WRAP[k].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.toggle('on', k === t); }));
-    if (window.snShowEvTab) try { window.snShowEvTab(t === 'group' ? 'group' : t === 'manager' ? 'manager' : 'events'); } catch (e) {}
-    if (t === 'manager' && window.mgrPixel && window.mgrPixel.init) try { window.mgrPixel.init(); } catch (e) {}
-    if (t !== last) { last = t; try { window.dispatchEvent(new HashChangeEvent('hashchange')); } catch (e) {} }
-  }
-  function hook() { if (!window.DWS || !DWS.on) return setTimeout(hook, 50); DWS.on('page', onPage); DWS.on('status', (s) => { if (!demo && s) window.NP_STATE = Object.assign({}, window.NP_STATE, { mode: s.killSwitch === 'safe' ? 'safe' : s.killSwitch === 'off' || s.onAir === false ? 'off' : 'auto' }); }); }
-  hook();
 })();

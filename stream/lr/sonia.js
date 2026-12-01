@@ -1,5 +1,5 @@
 /* Ported from the Lowride Life Radio control room front end (owner's code) for Drum Work Radio by tools/port-lowride.py.
-   API calls go through stream/lr/bridge.js: real station API when stream/config.js has API_BASE, otherwise the labeled DEMO mock (stream/lr/mock.js). */
+   API calls go through stream/lr/bridge.js: real station API when stream/config.js has API_BASE, otherwise the labeled DEMO (lr/demo-core.js + lr/mock.js). */
 /* AI HOST — ON AIR STUDIO card. Talks to etb-sonia via /api/sonia/* (same session cookie + X-ETB header as the rest). */
 (function () {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -785,12 +785,13 @@
   function showEvTab(t) {
     GTAB = t;
     $$('[data-evtab]').forEach(b => { const on = b.dataset.evtab === t; b.classList.toggle('on-sw', on); b.setAttribute('aria-selected', on); });
-    /* Drum Work: panes live in their own tabs (CREW, BOSS); nothing to hide here. */
+    if ($('#evPaneEvents')) $('#evPaneEvents').hidden = t !== 'events';
+    if ($('#evPaneGroup')) $('#evPaneGroup').hidden = t !== 'group';
+    if ($('#evPaneManager')) $('#evPaneManager').hidden = t !== 'manager';
     try { localStorage.setItem('sn.evtab', t); } catch (e) {}
     if (t === 'group') loadGroup();
     if (t === 'manager') startMgr(); else stopMgr();
   }
-  window.snShowEvTab = showEvTab;
   $$('[data-evtab]').forEach(b => b.onclick = () => showEvTab(b.dataset.evtab));
   try { const ev0 = localStorage.getItem('sn.evtab'); if (ev0 === 'group' || ev0 === 'manager') showEvTab(ev0); } catch (e) {}
   $$('[data-evgo]').forEach(a => a.addEventListener('click', () => setTimeout(() => showEvTab(a.dataset.evgo || 'group'), 30)));
@@ -835,7 +836,7 @@
 
   function mgrOpenLogin() {
     try { localStorage.setItem('sn.evtab', 'manager'); } catch (e) {}
-    if (location.hash !== '#manager') location.hash = 'manager';
+    if (location.hash !== '#events') location.hash = 'events';
     document.body.classList.add('need-login');
     const u = document.getElementById('user');
     if (u) setTimeout(function () { try { u.focus(); } catch (e) {} }, 50);
@@ -1052,7 +1053,7 @@
 
   window.mgrAfterLogin = function () {
     try { localStorage.setItem('sn.evtab', 'manager'); } catch (e) {}
-    if (location.hash !== '#manager') location.hash = 'manager';
+    if (location.hash !== '#events') location.hash = 'events';
     showEvTab('manager');
     mgrCheckAuth().then(function () { mgrSyncAuth(); return mgrLoadConvo(); }).then(function () { loadMgr(); });
   };
@@ -1174,7 +1175,7 @@
       if (u) u.textContent = 'Waiting for the first status update…';
     }
   }
-  addEventListener('hashchange', () => { if (location.hash === '#group') loadGroup(); });
+  addEventListener('hashchange', () => { if (location.hash === '#events' && GTAB === 'group') loadGroup(); });
   const IDEA_LBL = {talk_show: 'talk show', segment: 'segment', mix: 'mix', skit: 'skit', jingle: 'jingle', contest: 'contest', other: 'idea', setlist_swap: 'set swap', bit: 'bit'};
 
   function fmtChatTs(ts) {
@@ -1281,7 +1282,7 @@
     if (n) load();
     say(err ? ('Approved ' + n + ', then failed: ' + err.message) : (n + ' show idea' + (n === 1 ? '' : 's') + ' approved.' + (last && last.result ? ' ' + last.result : '')));
   });
-  setInterval(() => { if (!document.hidden && location.hash === '#group') loadGroup(); }, 15000);
+  setInterval(() => { if (!document.hidden && GTAB === 'group' && location.hash === '#events') loadGroup(); }, 15000);
 
   loadHosts(); loadBeds(); load(); loadChat(); loadResearch(); loadGroup();
   setInterval(() => { if (!document.hidden && location.hash === '#onair') load(); }, 20000);

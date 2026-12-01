@@ -1,0 +1,13 @@
+/* Drum Work Radio — the only styling on top of the Lowride control-room stylesheet (css/lrl-core.css).
+   Branding (wide logo instead of the square mascot) + the DEMO labels. Everything else is Lowride's own CSS. */
+.brand .logo{width:auto;height:46px;flex:none}
+.brand .logo img{position:static;width:auto;height:100%;max-width:150px;object-fit:contain;display:block}
+.login-card .brand .logo{height:40px}
+@media (max-width:760px){ .brand .logo{height:22px} .brand .logo img{max-width:72px} .brand .word{font-size:12.5px !important;white-space:nowrap;letter-spacing:.03em} }
+.demo-note{margin:0 0 10px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--amber) 70%,transparent);border-radius:4px;
+  background:color-mix(in srgb,var(--amber) 12%,#000);color:var(--amber);font:600 12px/1.4 Inter,system-ui,sans-serif}
+.demo-note b{font:700 11px Rajdhani,sans-serif;letter-spacing:.14em;margin-right:4px}
+.demo-note code{font:11px ui-monospace,Menlo,monospace;color:var(--txt)}
+html:not(.lr-demo) .demo-note,html:not(.lr-demo) [data-lr-demo]{display:none}
+.simtag{font:700 9.5px Rajdhani,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:3px;
+  background:color-mix(in srgb,var(--amber) 16%,#000);color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 70%,transparent)}

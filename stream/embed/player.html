@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Drum Work Radio — embeddable player</title>
+<style>html,body{margin:0;height:100%;background:#0b0d12;color:#e6e9f0;font:600 13px/1.4 system-ui,sans-serif}
+.p{display:flex;align-items:center;gap:12px;height:100%;padding:0 14px;box-sizing:border-box;border:1px solid #2a3040;border-radius:12px}
+button{min-width:44px;min-height:44px;border-radius:50%;border:0;background:#2F6BFF;color:#fff;font-size:18px;cursor:pointer}
+button[disabled]{background:#333a4a;color:#8a90a0;cursor:not-allowed}.t{min-width:0}.k{font-size:11px;letter-spacing:.14em;color:#8a90a0}</style></head>
+<body><div class="p"><button id="b" disabled aria-label="Play">▶</button><div class="t"><div class="k" id="k">DEMO · NOT CONNECTED</div><div id="m">No stream is connected yet.</div></div></div>
+<script src="../config.js"></script>
+<script>(function(){var S=window.DW_STATION||{};if(!S.STREAM_URL||!S.STATION_IS_LIVE)return;var a=new Audio(),b=document.getElementById('b');b.disabled=false;
+document.getElementById('k').textContent='LIVE';document.getElementById('m').textContent='Drum Work Radio';
+b.onclick=function(){if(a.paused){a.src=S.STREAM_URL;a.play();b.textContent='❚❚'}else{a.pause();a.removeAttribute('src');a.load();b.textContent='▶'}}})();</script></body></html>

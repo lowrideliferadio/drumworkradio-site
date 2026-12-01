@@ -151,6 +151,7 @@
   function route(method, path, opt) {
     const u = new URL(path, 'http://x'), p = u.pathname, q = u.searchParams, b = body(opt), M = (method || 'GET').toUpperCase();
     let m;
+    const core = window.DW_DEMO_CORE && window.DW_DEMO_CORE.route(M, p, q, b); if (core !== undefined) return core;
     /* auth */
     if (p === '/api/auth/me') return { user: 'demo-owner', role: 'owner', demo: true };
     if (p === '/api/auth/login' || p === '/api/auth/totp' || p === '/api/logout') return { ok: true, demo: true };
