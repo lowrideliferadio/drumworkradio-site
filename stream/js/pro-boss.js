@@ -100,6 +100,8 @@
     if (has('listener')) return W.isSim() ? 'Listener numbers here are simulated, so I won’t quote them as real.' : 'Check the LISTENERS tab for what the station reports.';
     return 'I only answer from station data. Try “status”, “what’s playing”, “what’s wrong” or “help”.';
   }
+  W.boss.reply = reply;
+
   const chatLog = LS.get('bosschat', []);
   function pushChat(who, text) { chatLog.push({ who, text, t: Date.now(), sim: W.isSim() || !W.connected }); while (chatLog.length > 40) chatLog.shift(); LS.set('bosschat', chatLog); renderChat(); }
   function renderChat() { const el = $('#bsChat'); if (!el) return; el.innerHTML = chatLog.length ? chatLog.map((m) => '<div class="msg ' + (m.who === 'you' ? 'you' : 'bot') + '"><b>' + (m.who === 'you' ? 'YOU' : esc(D.boss.name || 'BOSS').toUpperCase() + (m.sim ? ' · DEMO RULES' : '')) + '</b><span>' + esc(m.text) + '</span></div>').join('') : '<div class="msg bot"><b>' + esc(D.boss.name || 'BOSS').toUpperCase() + ' · DEMO RULES</b><span>Ask me something. I read the station data on this page and answer with plain rules, not AI. Say “help”.</span></div>'; el.scrollTop = el.scrollHeight; }

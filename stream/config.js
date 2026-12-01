@@ -37,5 +37,20 @@ window.DW_STATION = {
     hosts: '/hosts', promos: '/promos', listeners: '/listeners', settings: '/settings', theme: '/theme'
   },
 
-  TIMEZONE: 'America/Chicago'
+  TIMEZONE: 'America/Chicago',
+
+  /* STATION IDENTITY — everything that makes this control room "Drumwork" lives here and in ../theme.json
+     (theme.json = name, tagline, socials, colors, fonts; edit it in the Studio). To reuse the control room
+     for another station, change these values only. See stream/REUSE-FOR-JLR.md. */
+  IDENTITY: {
+    NAME: '',                       /* blank = use theme.json text.stationName */
+    SUBLINE: 'BROADCASTER · CLOUD', /* small line under the name in the header */
+    LOGO: 'assets/kndrx-logo-white.png', LOGO_ALT: 'KNDRX',
+    LOGO_MINI: 'assets/kndrx-pixel-mini.png',   /* window title bars */
+    PUBLIC_SITE: '../',             /* the station's public player page (relative or full URL) */
+    DOMAIN: '',                     /* e.g. 'drumworkradio.com' once it exists */
+    /* AI host names shown in the studio, crew chat and demo. Produced voices are women-only. */
+    HOSTS: [{ id: 'h1', name: 'Host One' }, { id: 'h2', name: 'Host Two' }],
+    STORAGE_PREFIX: 'dw'            /* browser storage prefix so two stations on one domain never mix drafts */
+  }
 };

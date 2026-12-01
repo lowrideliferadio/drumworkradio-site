@@ -99,10 +99,86 @@ Health values: a string or `{ s, ms?, note? }` where `s` is `ok | idle | warn | 
 ```json
 { "now": 0, "peak24h": 0, "countries": 0, "today": 0, "history": [ { "t": "2026-12-01T10:00:00-06:00", "n": 0 } ] }
 ```
-Shown exactly as given. (Regions, top cities, session length and a world map are *not* in the page yet — they need GeoIP on the server; see PARITY.md.)
+Shown exactly as given. The world map, regions, top cities and session length use `/api/listeners/geo` below.
 
 ## `/theme` (optional)
 The Studio's `theme.json` (schema `version:1`: `colors`, `viz`, `fonts`, `fx`, `text`). If you want one-click publishing from the Studio, `PUT /theme` with that body and write it to the site's `theme.json`. Until then publishing is the manual repo step described in the Studio's PUBLISH panel.
 
 ## Public site hookup
 In `stream/config.js` set `STREAM_URL` (public mp3), optionally `STATUS_URL` (Icecast `status-json.xsl`), then `STATION_IS_LIVE: true`. Otherwise the public site keeps playing the owner tracks.
+
+
+---
+
+# Control-room routes (ported Lowride front end)
+
+The screens ported from the Lowride control room (`stream/lr/*`) keep **Lowride's own route names**, so a Lowride-compatible server can drive both stations. They are called as `/api/...` in the code; `stream/lr/bridge.js` rewrites them:
+
+| In the code | Sent to | When |
+|---|---|---|
+| `/api/<path>` | `API_BASE + /<path>` (the `/api` prefix is replaced by `API_BASE`) | `API_BASE` set |
+| `/manager-status.json` | `API_BASE + /manager/status` | `API_BASE` set |
+| `/media/<path>` | origin of `API_BASE` + `/media/<path>` | `API_BASE` set |
+| WebSocket `/ws/live-source?mime=` | `wss://<origin of API_BASE>/ws/live-source?mime=` | `API_BASE` set |
+| any of the above | `stream/lr/mock.js` (labeled DEMO, nothing leaves the browser) | `API_BASE` empty |
+
+Every request carries `X-ETB: 1`, and the session cookie (`AUTH: 'cookie'`, CORS with credentials) or `Authorization: Bearer` (`AUTH: 'bearer'`). A **401** on a non-silent call opens the sign-in dialog.
+
+## Auth
+| Route | Body → reply |
+|---|---|
+| `POST /auth/login` | `{username, password}` → `{ok}` or `{next:"2fa", methods:["totp"]}` |
+| `POST /auth/totp` | `{code}` → `{ok}` |
+| `GET /auth/me` | → `{user, role}` (401 if signed out) |
+| `POST /logout` | → `{ok}` |
+
+## Station basics
+| Route | Reply |
+|---|---|
+| `GET /nowplaying` | `{mode:"auto|safe|off", live, now:{title, artist, elapsed, duration}}` |
+| `GET /library?q=&recent_days=&host_segments=1&type=&limit=` | `[ {id, title, artist, type, duration, plays, added_at, art?, host?, lufs?, gain_db?, bpm?} ]` |
+| `GET /art/{id}` | image |
+| `POST /queue` | `{track_id, position: 0 (next) | null (end)}` |
+| `POST /uploads` | `{name, size, type}` → `{id, offset, status:"receiving"}` |
+| `PATCH /uploads/{id}` | raw bytes, header `Upload-Offset`, `Content-Type: application/offset+octet-stream` → upload state; **409** = wrong offset (client re-reads and resumes) |
+| `GET /uploads/{id}` | `{id, offset, status:"receiving|queued|processing|done|rejected", phase, reason, track:{lufs,bpm}}` |
+| `GET /listeners/geo?days=1|7|30` | `{listeners_now, peak_today?, now:[{city,country,country_name,continent,lat,lon,listeners,avg_minutes}], top_countries:[{country,country_name,sessions}], top_cities:[{city,country,sessions}], regions:[{continent,name,sessions}], sessions_histogram:[{bucket,n}]}` — city totals only, never IPs |
+| `GET /remote/state` | `{studio:{connected, status:{live:{on, state}}}}` (Mac studio app link) |
+| `POST /studio/cmd` | `{cmd:"golive.start|golive.stop"}` → `{ok, detail}` |
+| WS `/ws/live-source?mime=` | browser sends MediaRecorder chunks; server replies `{"type":"status","state":"live"}` or `{"type":"error","detail"}` |
+
+## AI host — `/sonia/*` (the station's host service, "etb-sonia" on Lowride)
+| Route | Notes |
+|---|---|
+| `GET /sonia/state` | `{config, host:{id,name,voice}, busy, next_break, next_skit, history[], llm{available,label}, health{incidents[]}, notes[], setlists{lunch,rush,countdown,thug,morning}, favorites[], on_demand, tts{available,calls_today,daily_limit}, crew{roster[{id,name,on,voice}], duo_freq, group_auto, group_every, ideas_pending}}` |
+| `PUT /sonia/config` | any subset of `config`: `enabled, host, min_gap, max_gap, break_every, show, shows_per_day, skits, skit_min_gap, skit_max_gap, explicit, humor_level, fx_intensity, skip_adapt, talk_bed, talk_bed_pct, talk_bed_file, talk_show*, lunch_*, rush*, countdown*, thug_*` (= late night loops), `morning_*, mimi_edition` (edition), `brain_model, voice_engine, tts_model, tts_voice, shift{}, duo_freq, lola_voice` (= Host Two voice), `group_auto, group_every, segments{time,weather,news,spurs(=sports),nba(=scores),picks,tracks,drops,jokes}` |
+| `GET /sonia/models` | `{brain[], tts_models[], gemini_voices[], edge_voices[], crew_voices{lola[]}}` — **female voices only** |
+| `GET/POST /sonia/hosts`, `PATCH/DELETE /sonia/hosts/{id}` | `{hosts, voices, styles}` |
+| `GET /sonia/beds`, `POST /sonia/beds` (upload) | `{beds}` |
+| `GET/POST/DELETE /sonia/chat` | `{messages, notes, llm}` / `{message}` |
+| `POST /sonia/notes`, `DELETE /sonia/notes/{id}` | show notes |
+| `POST /sonia/favorites` | `{id}` |
+| `POST /sonia/setlists/{tab}/rebuild|lock|veto|swap` | `{id}` for veto/swap |
+| `POST /sonia/preview`, `/sonia/preview-voice`, `/sonia/crew/preview`, `/sonia/imaging` | → `{host, script[], url}` (audio URL) |
+| `POST /sonia/air` | `{kind:"break|skit|show|talk|lunch|rush|countdown|thug|morning"}` → `{duration, script[]}` |
+| `POST /sonia/cue/cancel` | → `{on_demand:null}` |
+| `POST /sonia/cohost`, `/sonia/cohost/arm`, `/sonia/cohost/off`, `GET /sonia/cohost/status` | live co-host |
+| `GET/POST /sonia/research`, `DELETE /sonia/research/{id}`, `POST /sonia/research/{id}/priority|retry` | research topics → fact sheets with sources |
+| `POST /sonia/quick-segment`, `GET /sonia/quick-segment/status` | on-the-spot bit |
+| `POST /sonia/crew-segment`, `GET /sonia/crew-segment/status` | crew segment |
+| `GET/DELETE /sonia/group`, `POST /sonia/group/message`, `POST /sonia/group/round`, `POST /sonia/group/ideas/{id}` `{action}` | group chat |
+
+## Manager (the Boss) — `/manager/*`
+| Route | Notes |
+|---|---|
+| `GET /manager/status` | `{updated, shows[{name,scheduled,aired,status,delta_min}], mimi{ready,next_slot,checks[]}` (= host readiness)`, rotation{shows[]}, diversity{score_3h,score_24h,status,…}, alerts[{time,text}], fixes[{time,text}], boss{chat[],thinking}}` |
+| `GET/POST /manager/chat` | `{messages[{kind:"owner|boss",text,time}]}` / `{message}` → `{ok, reply, time}` |
+| `GET/POST /manager/settings` | `{ok, advanced, avatar, src, options[], pending[]}` |
+| `GET /manager/avatar` | public avatar info |
+| `POST /manager/avatar-upload` | `{image: dataURL}` |
+| `POST /manager/diagnose` | → `{summary}` |
+| `POST /manager/approve` | `{id, deny}` → `{result}` |
+| `GET /manager/audit` | `{audit[{time,action,auto,reason,result}]}` |
+
+## Videos — `/videos*`
+`GET /videos` → `{videos[{id,title,status,enabled,duration,width,height,size,src,poster}], usage}` · `POST /videos?title=` (multipart file) · `PATCH /videos/{id}` `{title|enabled}` · `PUT /videos/order` `{order[]}` · `DELETE /videos/{id}`. Clips are served from `/media/videos/`.

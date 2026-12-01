@@ -1,67 +1,70 @@
-# Parity: Lowride station control → Drumwork station control
+# Parity: Lowride control room → Drum Work station control
 
-**How this was made.** Read-only: the field journal (`SYSTEMS.md`, `reference/boss.md`, `reference/station-clock.md`) and the public HTML of stream.lowrideliferadio.com (its sign-in-gated parts were not opened). Nothing on the Lowride server was touched, logged into or SSH'd to. Lowride's secrets folder was not opened.
+**How this was made (Dec 1, 2026 port).** The Lowride control room's **own front-end code** was ported, not rebuilt: `tools/port-lowride.py` copies the publicly served browser files of stream.lowrideliferadio.com (`onair.js`, `sonia.js`, `boss-super.js`, `assets/boss-room/boss-room.js`, `videos.js`, plus the matching HTML sections and the layout part of `style.css`) into `stream/lr/`, renames people and brands, and patches only what had to change (page names, demo-safe GO LIVE, no Lowride media). `stream/lr/extras.js` carries the Library and Listener-map code from Lowride's `app.js`. Nothing on the Lowride server was logged into or SSH'd to, no secrets folder was opened, and no server code, keys or private addresses were copied.
+
+**Layout.** Same structure as the Lowride page: header bar (menu button, logo + name + BROADCASTER · CLOUD, ON AIR light with source, NOW PLAYING strip, LISTENERS counter), slide-out menu **STATION** (On Air Studio, Library, Live Control, Schedule, Videos, Playblocks, Separation Rules, Scheduled Events → Group Chat, Manager) and **SYSTEM** (Listeners, Health, Widgets, Settings). The look stays Drum Work (dungeon blue, pixel fonts, Studio theme variables).
 
 **Status words.**
-- **UI built** — the screen exists and works in the browser. With no `API_BASE` it runs on the clearly-labeled **DEMO ENGINE** (a simulation, marked SIM). With `API_BASE` set it calls the routes in `API-CONTRACT.md`.
-- **needs backend** — nothing real happens until a server exists. "UI built / needs backend" means: you can use the screen today, but only the demo engine answers.
+- **UI built** — the screen exists and works. With no `API_BASE` it runs on the labeled **DEMO** (demo engine + `stream/lr/mock.js`). With `API_BASE` set it calls the routes in `API-CONTRACT.md`.
+- **needs backend** — the screen works, but only the demo answers until a station server exists.
 - **not built** — no screen yet.
 
-Nothing is live. No number on these pages is real until a station server exists.
+Nothing is live. Nothing broadcasts. No number on these pages is real until a station server exists.
 
-| # | Lowride feature | Drumwork page · status | What the backend must do |
+| # | Lowride feature | Drum Work page · status | What the backend must do |
 |---|---|---|---|
-| 1 | ON AIR sign, START/STOP/SKIP, now-playing LCD | ON AIR · **UI built / needs backend** | `/status`, `/control/start|stop|skip`; elapsed/length from Liquidsoap (`out_mp3.remaining`) |
-| 2 | UP NEXT queue (add to end, air it next, reorder) | ON AIR › Up Next · **UI built / needs backend** | `/status.queue` with `qid`; `/control/queue` add/remove/move/fill |
-| 3 | "Air a break now / Air a skit / Air after this track" | ON AIR › Triggers · **UI built / needs backend** | `/control/trigger`; respects rules; 409 if the pool is empty |
-| 4 | Start-show buttons (Morning Mix, Lunch, Rush, Thug Mix…) | Triggers › Queue whole show · **UI built / needs backend** | `/control/trigger {kind:"show"}`; load show's playlist + plan |
-| 5 | HISTORY | ON AIR › History · **UI built / needs backend** | `GET /history` from the play log |
-| 6 | GO LIVE (browser/app), hand back to AutoDJ | GO LIVE · **UI built / needs backend** | Icecast `/live` mount + Liquidsoap harbor; `/control/live`; duck down ~1.5 s / up ~3 s, hold ~650 ms |
-| 7 | AIR CHAIN lights | GO LIVE › Air chain · **UI built / needs backend** | `/status.health` per link |
-| 8 | KILL SWITCH (cut live + mic / off air / restore) | GO LIVE · **UI built / needs backend** | `/control/killswitch`; audited; off-air must be reversible |
-| 9 | Safety loop ON/OFF, mode Normal/Safe/Max | GO LIVE › Safety & Autofix · **UI built / needs backend** | Liquidsoap fallback source; `/control/safety-loop|mode` |
-| 10 | ⚡ AUTO FIX, Skip bad track, Reconnect source | GO LIVE · **UI built / needs backend** | `/control/autofix|skip|reconnect` |
-| 11 | Restart AutoDJ / Restart Icecast ⚠ (confirm) | GO LIVE + HEALTH · **UI built / needs backend** | `/control/restart-autodj|restart-icecast`; Icecast needs `confirm:true`; warn that listeners drop |
-| 12 | Live settings (duck, hold, hand-back, DJ mount) | GO LIVE › Live settings · **UI built / needs backend** | `/liveCfg` (never the source password) |
-| 13 | Boss / Manager tab: chat, findings, "fix it" | BOSS · **UI built / needs backend** | `/boss/chat` (LLM chain with server-held keys), `/boss/action` allowlist |
-| 14 | Boss allowlist (queue_fill, restart host, adjust separation, recheck, clear alerts, retry render, refresh metadata) | BOSS › Settings · **UI built / needs backend** | Enforce allowlist server-side; never restart Icecast/Caddy/API |
-| 15 | Boss persona editor, "Advanced Intelligence" toggle | BOSS › Settings · **UI built / needs backend** | Persist `/boss`; pass persona to the LLM |
-| 16 | Boss ACTION LOG ("what she did and why") | BOSS › Action log + HEALTH › Audit · **UI built / needs backend** | `/health/full.audit` |
-| 17 | "Run full check now" | BOSS › Check now · **UI built** (rules run in-page) / needs backend for real checks | Server-side checks on the real library, queue and logs |
-| 18 | Boss "Pixel Room" (animated manager, chat bubbles) | — · **not built** | Art only; cosmetic. Can be added later |
-| 19 | Weekly loader: Lock set, auto-switch 00:03, re-check 04:05 | BOSS › Weekly ad set · **UI built / needs backend** | `/weekly`; timer flips `enabled` on the day's folder |
-| 20 | SCHEDULE calendar + show editor | SCHEDULE · **UI built / needs backend** | `/schedule` |
-| 21 | PLAYBLOCKS (hour clocks) | CLOCKS · **UI built / needs backend** | `/clocks`; AutoDJ walks slots, picks from pools |
-| 22 | Day-parts (which clock when) | CLOCKS › Dayparts, with gap check · **UI built / needs backend** | `/dayparts` |
-| 23 | SEPARATION RULES (artist/title/album, caps, non-music run, explicit window, loudness) | CLOCKS › Rotation rules + "Check the rules" · **UI built / needs backend** | `/rules`; enforced at pick time; look-ahead layer |
-| 24 | SCHEDULED EVENTS (top-of-hour ID, show intro 7 min early) | CLOCKS › Scheduled events · **UI built / needs backend** | `/events`; ETA-timed firing |
-| 25 | LIBRARY: folders, tags, filters, bulk edit, add to playlist | LIBRARY · **UI built / needs backend** | `/library`, `/folders`, `/playlists`; ingest + LUFS measuring |
-| 26 | Per-folder caps (jingles 40/day etc.) | LIBRARY › Folders & caps · **UI built / needs backend** | `/folders.capDay` enforced at pick time |
-| 27 | Edit tags dialog, explicit flag | LIBRARY › bulk +TAG / EXPLICIT · **UI built / needs backend** | Persist tags/explicit; gate by window |
-| 28 | Upload audio, bulk rename, make crew jingle, rebuild | — · **not built** | Upload endpoint, transcoding, loudness normalize, TTS for jingles |
-| 29 | Hosts (Mimi / Lola): persona, voice, brain, rules | HOSTS · **UI built / needs backend** | `/hosts`; voice engine (local TTS or cloud) + LLM on the server |
-| 30 | Co-host: "after silence", auto/manual, bed level | HOSTS › Co-host · **UI built / needs backend** | `/cohost`; Liquidsoap cohost queue, duck |
-| 31 | Show planner: intro / music blocks / host breaks / outro | HOSTS › Show segment planner · **UI built / needs backend** | `/plans`; feed the running order to the host |
-| 32 | ADS / imaging rotation, weekly sets by weekday | ADS / IDS · **UI built / needs backend** | `/promos`; gap analysis is done in-page |
-| 33 | LISTENERS · last 24 h graph (range today/7d/30d) | LISTENERS · **UI built / needs backend** | `/listeners?range=` from Icecast stats + log |
-| 34 | LIVE WORLD MAP, regions, top countries/cities, session length | — · **not built** | GeoIP (e.g. GeoLite2 `etb-geoip` style) + log aggregation |
-| 35 | HEALTH: stream, server (CPU/RAM/disk), audit log | HEALTH · **UI built / needs backend** | `/health/full` |
-| 36 | Watchdog (keeps stream up) | HEALTH › Watchdog · **UI built / needs backend** | systemd timer + script; report its last runs |
-| 37 | Nightly backup status + run now | HEALTH › Backup · **UI built / needs backend** | systemd timer 04:10 UTC; `/control/backup` |
-| 38 | WIDGETS: embeddable player, listen links, now-playing JSON | WIDGETS · **UI built / needs backend** | Public mounts + `STATUS_URL` |
-| 39 | Now-playing + **request form** | — · **not built** | Request endpoint, moderation, rate limit |
-| 40 | THEME (ET Blue, FL Night, Live Gold, Neon Vapor, SP Black…) | **Studio** (`/studio/`) + SETTINGS › Theme · **UI built** (better: any colors/fonts) | None, until you want one-click publish (`PUT /theme`) |
-| 41 | Sign in / Log out | SETTINGS › Access · **not built** (honest not-secure-yet note instead) | Real auth on the API (session cookie or token over HTTPS) |
-| 42 | Mimi AI host: "toss to Mimi", AI host ON/OFF, Mimi picks | — · **not built** | Voice + LLM service |
-| 43 | Group Chat (hosts riff, "let them riff", planned bits) | — · **not built** | Multi-host LLM loop + TTS; moderation |
-| 44 | Voice FX (Chipmunk, Deep, Demon, Echo, Robot…), Mic On / Lock Mic / press-to-talk, EQ, Cue / headphones | — · **not built** | Browser audio chain / relay (`etb-live-relay` style) |
-| 45 | Sound FX pads (paged) | — · **not built** | SFX folder + Liquidsoap request |
-| 46 | Videos (upload clips, player order) | — · **not built** | Media storage; belongs to the public site more than to control |
-| 47 | Callers, Countdown shows, Show Ideas / Planned Bits | — · **not built** | Product decisions first; countdown needs numbered segue assets |
-| 48 | ET Broadcaster **Mac app** (live DJ) | — · **not built** | Separate native app; Icecast-source from any DJ software works meanwhile |
-| 49 | Telegram archive / recycle | — · **not built** | Optional; needs bot token on the server |
+| 1 | Header: ON AIR light + source, NOW PLAYING strip, LISTENERS counter | Header · **UI built / needs backend** | `/status` (or `/api/nowplaying`), listener count |
+| 2 | On-air card: ON AIR · AUTODJ, now playing + time left, SKIP TRACK · GO LIVE · UP NEXT n | LIBRARY (top) · **UI built / needs backend** (ported from Lowride) | `/status`, `/control/skip`, queue |
+| 3 | UP NEXT queue (add to end, air next, reorder) | LIBRARY › Up Next panel + LIVE CONTROL › Up Next · **UI built / needs backend** | `/status.queue`; `POST /api/queue {track_id, position}` |
+| 4 | "Air a break / skit / show now" | ON AIR STUDIO › AI host › On air + LIVE CONTROL › Triggers · **UI built / needs backend** (demo says nothing airs) | `/api/sonia/air`, `/control/trigger` |
+| 5 | Start-show buttons (Morning mix, Lunch, Rush, Countdown, Late night loops) | ON AIR STUDIO › AI host · **UI built / needs backend** (ported) | `/api/sonia/air {kind}` |
+| 6 | HISTORY | LIVE CONTROL › History · **UI built / needs backend** | `GET /history` |
+| 7 | GO LIVE from this browser (mic → stream) | ON AIR STUDIO › Go Live · **UI built** (ported). Demo = SIM LIVE, audio stays in the browser, nothing is sent · needs backend | WebSocket `/ws/live-source?mime=` → live relay → Icecast (SERVER-PACKAGE.md) |
+| 8 | GO LIVE via Mac studio app | ON AIR STUDIO › Go Live › Mac app · **UI built / needs backend** (ported) | `/api/remote/state`, `/api/studio/cmd` |
+| 9 | Music bed under live talk | ON AIR STUDIO › Music bed · **UI built** (ported, runs in the browser) | none (goes out with GO LIVE) |
+| 10 | AIR CHAIN lights, KILL SWITCH, safety loop, AUTO FIX, restarts | LIVE CONTROL · **UI built / needs backend** | `/control/*` (unchanged) |
+| 11 | Live settings (duck, hold, hand-back) | LIVE CONTROL › Live settings · **UI built / needs backend** | `/liveCfg` |
+| 12 | Manager (the Boss): chat, status cards (shows, host ready, rotation, diversity, alerts, fixes) | SCHEDULED EVENTS › MANAGER · **UI built / needs backend** (ported). Demo answers from rules over your drafts | `/api/manager/chat`, `/api/manager/status` |
+| 13 | Boss Advanced Intelligence toggle, pending approvals, action audit, "Run full check now" | MANAGER › Boss controls · **UI built / needs backend** (ported) | `/api/manager/settings|diagnose|approve|audit` |
+| 14 | Boss avatar picker + photo upload | MANAGER · **UI built / needs backend** (ported; demo keeps up to 3 small pictures in this browser) | `/api/manager/avatar`, `/api/manager/avatar-upload` |
+| 15 | Boss **Pixel Room** (animated room, walking characters, speech bubble) | MANAGER (default view) · **UI built** (ported with its pixel art) | `/api/manager/status` for the bubble facts |
+| 16 | Boss allowlist, persona, proposals, weekly ad set | MANAGER (DW Boss panels below) · **UI built / needs backend** | `/boss/*`, `/weekly` |
+| 17 | SCHEDULE calendar + show editor | SCHEDULE · **UI built / needs backend** | `/schedule` |
+| 18 | PLAYBLOCKS (hour clocks) + day-parts | PLAYBLOCKS · **UI built / needs backend** | `/clocks`, `/dayparts` |
+| 19 | SEPARATION RULES | SEPARATION RULES · **UI built / needs backend** | `/rules`; enforced at pick time |
+| 20 | SCHEDULED EVENTS (top-of-hour ID, show intro early) | SCHEDULED EVENTS · **UI built / needs backend** | `/events` |
+| 21 | Ads / imaging rotation, weekly sets | SCHEDULED EVENTS › Ads · IDs · Sweepers · Promos · **UI built / needs backend** | `/promos` |
+| 22 | LIBRARY: search, ALL / 7 DAYS / 30 DAYS / HOST ONE · TWO / LIBRARY, table with select boxes, art, queue buttons | LIBRARY · **UI built / needs backend** (ported) | `GET /api/library?q=&recent_days=&host_segments=&type=`, `/api/art/{id}` |
+| 23 | **Upload** audio (resumable, chunked, analysis) | LIBRARY › UPLOAD · **UI built / needs backend** (ported). Demo adds the title only; the audio is not stored or sent | `POST /api/uploads`, `PATCH /api/uploads/{id}` (Upload-Offset), `GET /api/uploads/{id}`; ingest + LUFS |
+| 24 | Folders, caps, tags, explicit, bulk edit, playlists | LIBRARY (DW panels below the table) · **UI built / needs backend** | `/library`, `/folders`, `/playlists` |
+| 25 | AI host card: ON/OFF, host pick, custom host, edition, brain, voice engine, voice preview, break log | ON AIR STUDIO › AI host · **UI built / needs backend** (ported). Demo: rules only, no voice (a chime plays) | `/api/sonia/state|config|hosts|models|preview|preview-voice` |
+| 26 | Breaks every N min / after N songs, shows per day, skits, explicit, humor, radio FX, follow skips, talk bed | ON AIR STUDIO › AI host · **UI built / needs backend** (ported) | `PUT /api/sonia/config` |
+| 27 | Show notes, research topics (facts with sources) | ON AIR STUDIO › AI host · **UI built / needs backend** (ported). Demo never researches the web | `/api/sonia/notes`, `/api/sonia/research*` |
+| 28 | The crew: who is on shift, duo %, Host Two voice, crew preview, crew jingle | ON AIR STUDIO › AI host · **UI built / needs backend** (ported; E.T. removed: E.T. never speaks) | `PUT /api/sonia/config {shift, duo_freq, lola_voice}`, `/api/sonia/crew/preview`, `/api/sonia/imaging` |
+| 29 | Talk shows, Lunch mix, 5 o'clock rush, Countdown, Morning mix, Late night loops + setlists (rebuild, lock, veto, swap, favorite) | ON AIR STUDIO › AI host · **UI built / needs backend** (ported) | `/api/sonia/setlists/{tab}/*`, `/api/sonia/favorites` |
+| 30 | Chat with the host | ON AIR STUDIO › AI host chat · **UI built / needs backend** (ported). Demo = rules, labeled | `/api/sonia/chat` |
+| 31 | Live co-host ("toss to host", auto after silence, headphones/speaker) | ON AIR STUDIO › Live co-host · **UI built / needs backend** (ported; uses the browser's speech recognition) | `/api/sonia/cohost*` |
+| 32 | Voice FX (Normal, Deep, Demon, Chipmunk, Robot, Alien, Radio, Phone, Echo, Stadium), pitch, EQ, press-to-talk, lock mic, Air / Cue, meters | ON AIR STUDIO › Voice FX · **UI built** (ported; runs in the browser with Web Audio) | none (goes out with GO LIVE) |
+| 33 | Sound FX pads (paged, load your own drops, rename, menu) | ON AIR STUDIO › Sound FX · **UI built** (ported; your drops stay in this browser) | none |
+| 34 | Hosts personas / show segment planner (DW drafts) | ON AIR STUDIO (below the studio) · **UI built / needs backend** | `/hosts`, `/plans`, `/cohost` |
+| 35 | **Group Chat** (hosts riff, you jump in, "let them riff", auto-chat) | SCHEDULED EVENTS › GROUP CHAT · **UI built / needs backend** (ported). Demo replies are rules, labeled | `/api/sonia/group*` |
+| 36 | On-the-spot bit, crew segment | GROUP CHAT · **UI built / needs backend** (ported). Demo shows the build steps then says nothing was built | `/api/sonia/quick-segment*`, `/api/sonia/crew-segment*` |
+| 37 | Show ideas (approve / reject / approve all), planned bits bank | GROUP CHAT · **UI built / needs backend** (ported). Approve = show note only | `/api/sonia/group/ideas/{id}` |
+| 38 | **Videos**: upload clips, titles, player order, show/hide | VIDEOS · **UI built / needs backend** (ported). Demo keeps the title only and marks it "(demo)", hidden | `/api/videos*` + H.264 converter |
+| 39 | LISTENERS graph (today / 7 / 30 days) | LISTENERS · **UI built / needs backend** | `/listeners?range=` |
+| 40 | **LIVE WORLD MAP**, audience, regions, top countries / cities, session length | LISTENERS · **UI built / needs backend** (ported from Lowride app.js). Demo map follows the small simulated count | `/api/listeners/geo?days=` (GeoIP, city totals only) |
+| 41 | HEALTH, watchdog, backup, audit | HEALTH · **UI built / needs backend** | `/health/full`, `/control/backup` |
+| 42 | WIDGETS: embeddable player, listen links, now-playing JSON | WIDGETS · **UI built / needs backend** | public mounts + `STATUS_URL` |
+| 43 | THEME | Studio (`/studio/`) + SETTINGS › Theme · **UI built** | `PUT /theme` (optional) |
+| 44 | **Sign in / 2-step code / sign out** | Shown when `API_BASE` is set: SETTINGS › Sign in, and any 401 from a non-silent call · **UI built / needs backend** (ported flow) | `/api/auth/login`, `/api/auth/totp`, `/api/auth/me`, `/api/logout` |
+| 45 | Listener **request form** | — · **not built** (no request screen exists in the Lowride code either) | request endpoint, moderation, rate limit |
+| 46 | ET Broadcaster **Mac app** itself | — · **not built** (separate native app; the page can drive one through `/api/studio/cmd`) | the app |
+| 47 | Telegram archive / recycle | — · **not built** | optional; bot token on the server |
+| 48 | Kill switch in the header (hold 2 s = off air) | LIVE CONTROL › Kill switch only · **UI built / needs backend** | `/control/killswitch` |
+| 49 | Server-side brains: host LLM + TTS (etb-sonia), live relay, GeoIP, video converter, upload ingest | — · **cannot run on GitHub Pages** | see SERVER-PACKAGE.md |
 
 ## Where the cleverness lives
+- **Ported Lowride logic** in `stream/lr/` (AI host card, studio mixer, voice FX, pads, group chat, manager, pixel room, videos, library table, uploads, world map). Regenerate with `python3 tools/port-lowride.py`.
 - **Rules-based Boss (demo).** `stream/js/pro-boss.js` reads the real drafts and the simulated station and proposes fixes with plain if/then code (separation can't be met with N artists; empty pool for a clock slot; overlapping shows; disabled host; short queue; tight caps; no backup). It is labeled DEMO RULES and uses no AI. The real Boss is an LLM on the server (see `API-CONTRACT.md`).
 - **Demo picker.** `stream/js/engine.js` walks your clocks and dayparts, honors artist/title separation, per-folder caps, the explicit window and the show's playlist, and relaxes rules in order (separation, then caps) when nothing qualifies, recording that so the Boss can flag it. It is a stand-in so the controls have something to act on; the real picker is Liquidsoap + the API.
 - **Scripted event.** About 40 seconds after the demo station is started, the engine marks the hosts service as slow so you can watch the Boss propose and apply a fix. That's labeled as a scripted demo event.
@@ -71,3 +74,6 @@ Nothing is live. No number on these pages is real until a station server exists.
 - Listener numbers in demo are made up and labeled SIM.
 - The API contract has been tried only against a mock.
 - The rules and clock structures mirror Lowride's design (`station-clock.md`) with **placeholder** content; none of Lowride's songs, hosts, ads or personas were copied.
+- The ported Lowride code was renamed: Mimi → Host One, Lola → Host Two, E.T. removed (E.T. never speaks), Thug mix → Late night loops, Austin / Spurs / NBA → Local / Sports / Scores. Internal API keys (`mimi_edition`, `lola_voice`, `thug_mix`, `spurs`) keep their Lowride names so one server can serve both pages.
+- Demo voices list only female voices (women-only produced voices). The demo never produces speech.
+- The Boss avatar video of Lowride was not copied (brand media); the Pixel Room art (generic, unbranded) was.

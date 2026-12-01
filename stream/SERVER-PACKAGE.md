@@ -55,3 +55,20 @@ The goal: a bundle that makes `stream/` real — `API_BASE` set, the demo engine
 - Hosts at launch, or music-only first? (Music-only is the safe start.)
 - Which LLM/voice services is he willing to hold keys for?
 - Where do the first tracks come from, and what are the rights to air them?
+
+
+## 7. Server-side pieces the ported control room expects (cannot run on GitHub Pages)
+The Lowride screens now in `stream/lr/` are only the front end. These parts live on the station server (on Lowride they are separate services). None of their code, keys or addresses are in this repo.
+
+| Piece | What it does | Routes it answers |
+|---|---|---|
+| **AI host service** (Lowride: `etb-sonia`) | Writes breaks, skits, shows, talk shows and mixes with an LLM; voices them with TTS (**women-only voices**, E.T. never speaks); keeps setlists, notes, research fact sheets, group chat, crew segments; queues audio into Liquidsoap. Keys stay in a root-only env file on the server. | `/sonia/*` |
+| **Live relay** (Lowride: `etb-live-relay`) | Takes the browser GO LIVE WebSocket, pipes it through ffmpeg into the Icecast live mount, reports `status: live`. | WS `/ws/live-source` |
+| **Manager** | Station watchdog + Boss chat; writes the status file the Manager tab reads; allowlisted fixes only (never restarts Icecast, Caddy or the API). | `/manager/*` |
+| **Upload ingest** | Resumable chunked uploads, decode, loudness (LUFS) + BPM analysis, add to library. | `/uploads*` |
+| **GeoIP aggregator** | Turns Icecast listener IPs into city/country totals, then drops the IPs. | `/listeners/geo` |
+| **Video converter** | Converts clips to H.264 + poster for the public video deck. | `/videos*`, `/media/videos/` |
+| **Auth** | Session login with optional 6-digit code. | `/auth/*`, `/logout` |
+| **Mac studio app link** (optional) | Lets the page tell a desktop studio app to go live. | `/remote/state`, `/studio/cmd` |
+
+Until these exist the page runs the labeled demo for all of them.

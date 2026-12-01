@@ -45,6 +45,9 @@
     boss: ['.#####.', '#.#.#.#', '#######', '#.###.#', '.#####.', '..###..', '.#####.'],
     heart: ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'],
     link: ['..###.#', '.#...##', '#...##.', '#..##..', '.###...', '#......', '.......'],
+    wave: ['...#...', '.#.#...', '.#.#.#.', '##.#.##', '.#.#.#.', '.#.#...', '...#...'],
+    crew: ['.#...#.', '###.###', '.#...#.', '.......', '##...##', '###.###', '###.###'],
+    film: ['#######', '#.#.#.#', '#######', '#.....#', '#######', '#.#.#.#', '#######'],
     edit: ['.....##', '....###', '...###.', '..###..', '.###...', '###....', '##.....']
   };
   function pxSvg(name, s) {
@@ -78,12 +81,19 @@
   let status = null, statusErr = '';
 
   /* ───────── tabs ───────── */
+  /* Pages follow the Lowride control-room menu (STATION / SYSTEM). Each page shows one or more DW views. */
+  const PAGES = { onair: ['studio', 'hosts'], library: ['libtop', 'library'], live: ['onair', 'live'], schedule: ['schedule'], videos: ['videos'], playblocks: ['clocks'], rules: ['rules'], events: ['events', 'promos'], group: ['crew'], manager: ['boss'], listeners: ['listeners'], health: ['health'], widgets: ['widgets'], settings: ['settings'] };
+  const ALIAS = { studio: 'onair', hosts: 'onair', boss: 'manager', crew: 'group', clocks: 'playblocks', promos: 'events', golive: 'live' };
+  let curPage = '';
   function showTab(t) {
-    if (!$('#v-' + t)) t = 'onair';
-    $$('.view').forEach((v) => { v.hidden = v.id !== 'v-' + t; });
-    $$('#side button').forEach((b) => { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    t = ALIAS[t] || t; if (!PAGES[t]) t = 'library';
+    const views = PAGES[t].map((v) => 'v-' + v);
+    $$('.view').forEach((v) => { v.hidden = !views.includes(v.id); });
+    $$('#side button[data-tab]').forEach((b) => { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    document.body.classList.remove('nav-open'); const mb = $('#menuBtn'); if (mb) mb.setAttribute('aria-expanded', 'false'); const bd = $('#navBackdrop'); if (bd) bd.hidden = true;
+    const changed = t !== curPage; curPage = t;
     if (history.replaceState) history.replaceState(null, '', '#' + t);
-    onResize(); if (window.DWS) DWS.emit('tab', t);
+    onResize(); if (window.DWS) { PAGES[t].forEach((v) => DWS.emit('tab', v)); DWS.emit('page', t); if (changed) DWS.emit('page-changed', t); }
   }
 
   /* ───────── connection banner / badges ───────── */
@@ -353,8 +363,8 @@
     $('#cSkip').addEventListener('click', () => command('SKIP', 'skip', '/control/skip'));
     $$('[data-publish]').forEach((b) => b.addEventListener('click', () => publish(b.dataset.publish)));
     DWS.ready = true; (DWS.modules || []).forEach((f) => { try { f(); } catch (e) { console.error(e); } });
-    renderAll(); showTab((location.hash || '#onair').slice(1));
-    window.addEventListener('hashchange', () => showTab((location.hash || '#onair').slice(1)));
+    renderAll(); showTab((location.hash || '#library').slice(1));
+    window.addEventListener('hashchange', () => showTab((location.hash || '#library').slice(1)));
     window.addEventListener('resize', onResize);
     const go = () => { onResize(); requestAnimationFrame(frame); };
     (document.fonts && document.fonts.load ? document.fonts.load('8px Silkscreen').catch(() => {}) : Promise.resolve()).then(go);
