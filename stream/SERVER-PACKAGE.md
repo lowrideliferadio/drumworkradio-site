@@ -2,7 +2,7 @@
 
 **This is a PLAN only.** Nothing described here exists, nothing was installed, no server or account was created, and no one's server was touched. It is the checklist to build against when the friend creates his own Oracle Cloud account and a free VM. Every size below is an **estimate** to verify on the real machine.
 
-The goal: a bundle that makes `stream/` real — `API_BASE` set, the demo engine off, the same screens driving a real stream.
+The goal: a bundle that makes `stream/` real — `API_BASE` set, the demo off, the same screens driving a real stream.
 
 ## 1. The pieces
 | Component | Job | Why this one | Est. RAM | Notes |
@@ -10,7 +10,7 @@ The goal: a bundle that makes `stream/` real — `API_BASE` set, the demo engine
 | **Icecast 2** | Public stream mounts `/stream` (MP3 128k) and optional `/stream.aac`; hidden `/live` mount for DJs; `status-json.xsl` | Standard, tiny | 20–50 MB | Source password in env, not in repo |
 | **Liquidsoap** | AutoDJ: reads the queue, crossfades, loudness, ducks under live/host audio, safety fallback, harbor for live | What Lowride uses; scriptable | 150–350 MB | The heaviest always-on process. Keep scripts small |
 | **Control API** (Python FastAPI or Flask + SQLite) | Implements `API-CONTRACT.md` with **Lowride's `/api/*` route names** (nowplaying, air/upcoming, kill, skip, ops, queue, library, uploads, rules, events, schedule/shows, playblocks, settings, health, audit) | One small process, no external DB | 60–120 MB | SQLite file for library/queue/events/history |
-| **Picker** (inside the API) | The real version of `engine.js`: clocks → dayparts → pools, separation, caps, explicit window, T-10 show queueing | Mirror the demo's logic, then tune | – | Feeds Liquidsoap through its telnet/request interface |
+| **Picker** (inside the API) | The real version of the old demo picker (`engine.js`, history only): clocks → dayparts → pools, separation, caps, explicit window, T-10 show queueing | Mirror the demo's logic, then tune | – | Feeds Liquidsoap through its telnet/request interface |
 | **Hosts service** | AI voice breaks (persona + rules → script → TTS → audio request) | Optional, can start disabled | 150 MB (light TTS) to 1–2 GB (heavy local TTS) | **Don't run heavy TTS on a 1 GB box.** Render elsewhere or use a cloud voice with a key held server-side |
 | **Boss** | The LLM manager: chat + allowlisted actions | A thin API client | ~30 MB | Cheap/free LLM tiers with fallbacks; keys in env; real `User-Agent` header (some CDNs 403 empty ones) |
 | **Caddy** | HTTPS (Let's Encrypt) for `stream.drumworkradio.com`, reverse-proxy to Icecast + API | Automatic certs | 20–40 MB | CORS and cookie settings live here or in the API |
@@ -33,7 +33,7 @@ The goal: a bundle that makes `stream/` real — `API_BASE` set, the demo engine
 4. **Caddy** + DNS for `stream.drumworkradio.com` (A record to the VM). Confirm HTTPS and that the stream URL answers.
 5. **Liquidsoap** with a tiny script: play a folder, crossfade, loudness, harbor `/live`, safety fallback. Listen to it on the real URL before adding anything else.
 6. **Control API** reading/writing SQLite; implement `/api/health`, `/api/nowplaying`, `/api/air/upcoming`, `/api/kill`, `/api/skip`, `/api/ops/*`, `/api/queue*`, then the rest of `API-CONTRACT.md` one at a time (Lowride's own `etb-api` is the reference). Put it behind Caddy with login (session cookie, rate limits, strict CORS to the control page origin).
-7. **Picker** (clocks, dayparts, rules, caps) writing the queue Liquidsoap pulls from. Port the logic from `stream/js/engine.js`.
+7. **Picker** (clocks, dayparts, rules, caps) writing the queue Liquidsoap pulls from. The old demo picker (`stream/js/engine.js`) is in git history at commit `4f92e51` / tag `backup-before-live-rebuild-2026-12-01`.
 8. **Watchdog, backup, weekly-loader timers.** The watchdog may auto-restart (§8). HEALTH reads `/api/ops/health` and `/api/audit`.
 9. **Boss** (LLM client with fallbacks) and its allowlist. Refuse unknown actions server-side.
 10. **Hosts** last (needs a voice engine decision).

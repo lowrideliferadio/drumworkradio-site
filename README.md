@@ -29,15 +29,15 @@ Fonts (Silkscreen, VT323, Press Start 2P) are self-hosted under the SIL Open Fon
 - `stream/API-CONTRACT.md` — every route a real server must provide (untested against a real server).
 - `stream/SERVER-PACKAGE.md` — a plan only for a deployable server bundle (Icecast, Liquidsoap, API, Caddy, timers).
 - All backend URLs live in `stream/config.js`. See `DOMAIN-READY.md` for the domain/DNS steps.
-- Files: `stream/js/seeds.js` (sample data), `engine.js` (demo engine), `app.js` (core), `pro-*.js` (panels), `css/dash.css` + `css/pro.css`.
+- Files: `stream/index.html` (generated), `stream/lr/*` (Lowride front-end code + `demo-core.js`, `mock.js`, `bridge.js`, `identity.js`), `css/lrl-core.css` + `css/dw-skin.css`. `css/dash.css` is used by `/studio/`.
 
 ## Conway carousel
 The slow auto-swipe carousel uses Instagram's official post embeds (`https://www.instagram.com/p/<code>/embed/`). Nothing is downloaded or re-hosted, and there is no Instagram login. To change posts, edit the shortcode list `conway.posts` in `js/data.js` (the code is the part of a post link after `/p/`). The list is a snapshot, it does not update on its own.
 
 ## Stream control page (`stream/`)
-- Laid out and **skinned like the Lowride control room** (metal plates, Rajdhani/Orbitron/Inter type, cap buttons, LCD readouts, 44px tap targets). The main site and `/studio/` keep the Drum Work dungeon-blue look. `theme.json` can recolor the stream accent (`--accent` / `--accent2`); LRL typography and contrast win if they disagree.
-- To go back to the dungeon-blue stream skin: `git checkout backup-before-lrl-skin-2026-12-01` (then restore that tree on `main` if you want it live again).
-- The Lowride control room's own front-end logic is ported into `stream/lr/` by `tools/port-lowride.py` (studio + GO LIVE, AI host card, voice FX, sound pads, group chat, manager + pixel room, videos, library table + uploads, world map). Skin: `stream/css/lrl-core.css` + `lrl-adapt.css`. See `stream/PARITY.md`.
+- **This page is the Lowride control room** (same markup, CSS, JS and 13 menu pages; Drum Work name/logo/colors come from config). The main site and `/studio/` keep the Drum Work dungeon-blue look. `theme.json` can recolor `--accent` / `--accent2`.
+- To go back to the previous hybrid page: `git checkout backup-before-live-rebuild-2026-12-01` (older: `backup-before-lrl-skin-2026-12-01`).
+- Rebuilt by `python3 tools/port-lowride.py` from the public Lowride front-end files (see `stream/PARITY.md` for the few listed differences).
 - With no `API_BASE` everything runs as a labeled DEMO; nothing broadcasts. Routes: `stream/API-CONTRACT.md`. Server pieces: `stream/SERVER-PACKAGE.md`.
 - Station identity is config-only (`theme.json` + `stream/config.js` → `IDENTITY`); to reuse for another station see `stream/REUSE-FOR-JLR.md`.
 

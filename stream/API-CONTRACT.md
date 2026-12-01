@@ -13,10 +13,10 @@ For whoever builds the Drum Work station server. **The control page now speaks t
 - Errors: `4xx/5xx` with `{ "detail": "message" }` (FastAPI). The page logs `HTTP <code>` as FAILED.
 
 ## Demo vs real
-`API_BASE` empty → **DEMO** (demo engine + `stream/lr/mock.js`, every number labeled SIM/DEMO, never a red ON AIR, nothing leaves the browser). `API_BASE` set → the demo is off and the page calls the routes below. The page never mixes the two.
+`API_BASE` empty → **DEMO** (`stream/lr/demo-core.js` + `stream/lr/mock.js`, every number labeled SIM/DEMO, never a red ON AIR, nothing leaves the browser). `API_BASE` set → the demo is off and the page calls the routes below. The page never mixes the two.
 
-## DW buttons → Lowride routes (`stream/js/lrl-routes.js`)
-| DW button | Route sent | Body |
+## Buttons → routes (the page is Lowride's own front end, so it sends these directly; `lr/bridge.js` only swaps the host)
+| Button | Route sent | Body |
 |---|---|---|
 | START (on air) · KILL: RESTORE | `POST /api/kill` | `{stage:"restore", reason}` |
 | STOP · KILL: OFF AIR | `POST /api/kill` | `{stage:"off", reason}` |
