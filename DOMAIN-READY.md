@@ -51,6 +51,8 @@ The control page lives in the `stream/` folder. To give it its own address you m
 |---|---|---|
 | CNAME | `stream` | `lowrideliferadio.github.io` |
 
+**Theme in the second repo:** the control page reads the site theme from `../theme.json`. Once it lives in its own repo that path doesn't exist, so in that repo's `index.html` change `data-theme-url="../theme.json"` to `data-theme-url="https://drumworkradio.com/theme.json"` (GitHub Pages allows that cross-site read). Also note the Studio link, the WIDGETS embed code and the "Station control" link on the main site use relative paths; adjust them if the pages end up on different hosts. `stream/` carries its own copy of the style, theme script and fonts (kept in sync by `tools/sync-stream.py`) so it works on its own.
+
 Until then the control page also shows at `drumworkradio.com/stream/` once Part 1 is done. It carries a "do not index" tag so Google won't list it. It is a **demo with no login** — never type a real password or token into it while it isn't connected to your station.
 
 ### Stage B — the real station (this is NOT free right now)
@@ -80,5 +82,6 @@ Finally, edit `stream/config.js`: fill in `STREAM_URL` and `API_BASE`, set `STAT
 - [ ] Add the DNS records in Part 1 step 2
 - [ ] GitHub Settings → Pages → custom domain `drumworkradio.com` → Enforce HTTPS
 - [ ] (Optional, free) Part 2 Stage A for the demo control page at stream.drumworkradio.com
-- [ ] Decide on a server option above
+- [ ] Decide on a server option above (and read `stream/SERVER-PACKAGE.md`)
+- [ ] If the control page moves to its own repo: change `data-theme-url` (see Stage A)
 - [ ] After the server exists: fill in `stream/config.js`, set `STATION_IS_LIVE: true`

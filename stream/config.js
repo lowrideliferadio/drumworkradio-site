@@ -34,7 +34,7 @@ window.DW_STATION = {
     health: '/health', status: '/status',
     start: '/control/start', stop: '/control/stop', skip: '/control/skip',
     schedule: '/schedule', library: '/library', playlists: '/playlists',
-    hosts: '/hosts', promos: '/promos', listeners: '/listeners', settings: '/settings'
+    hosts: '/hosts', promos: '/promos', listeners: '/listeners', settings: '/settings', theme: '/theme'
   },
 
   TIMEZONE: 'America/Chicago'

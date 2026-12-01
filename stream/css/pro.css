@@ -1,0 +1,73 @@
+/* Station control — extra panels (queue, chain, clocks, library, planner, boss chat, health meters). Uses the same theme variables as dash.css. */
+.simtag{display:inline-block;font-family:var(--px);font-size:7px;letter-spacing:1px;padding:3px 5px 2px;margin-right:6px;color:#2a1d00;background:var(--amber);box-shadow:0 0 0 1px #000;vertical-align:middle}
+.demo-bar.sim{color:var(--amber);background:rgba(255,199,96,.07);box-shadow:inset 0 0 0 1px rgba(255,199,96,.55)}
+.linkbtn{font:inherit;color:var(--cyan);background:none;border:0;border-bottom:1px dashed currentColor;padding:2px 0;margin-left:6px;cursor:pointer;min-height:32px}
+.linkbtn:hover{color:var(--ice)}
+.badge.simb{color:#2a1d00;background:var(--amber)}
+.airpill.sim{color:#2a1d00;background:var(--amber)}
+.sign.sim .led{background:var(--amber);box-shadow:0 0 0 1px #000,0 0 8px rgba(255,199,96,.7)}
+.sign.sim b{color:var(--amber)}
+.empty-note,.warnline{color:var(--amber)}
+.empty-note{font-size:18px;margin:0}
+.fine b{color:var(--ice);font-weight:400}
+/* queue */
+.qlist{list-style:none;margin:0;padding:3px;max-height:340px;overflow:auto;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px #000}
+.qlist>li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 6px 5px;min-height:46px}
+.qlist>li:nth-child(even){background:rgba(255,255,255,.04)}
+.qlist .qn{font-family:var(--px);font-size:8px;color:var(--steel);text-align:center}
+.qlist .t b{display:block;font-weight:400;font-size:20px;color:var(--ice);line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlist .t span{display:block;font-size:16px;color:var(--steel-hi);line-height:1;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlist .t em{display:block;font-style:normal;font-size:15px;color:var(--amber);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlist .act{display:flex;gap:3px}.qlist .act .chip{width:34px;height:34px;padding:0;display:grid;place-items:center}
+.qlist li.empty{display:block;color:var(--steel);font-size:18px}
+.trig .chip{flex:1 1 90px}
+/* chain */
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.chain b{color:var(--steel);font-weight:400}
+.node{display:inline-flex;gap:6px;align-items:center;font-family:var(--px);font-size:7px;letter-spacing:1px;padding:7px 8px 5px;color:var(--steel-hi);background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px #000}
+.node .led{width:8px;height:8px;background:#26333f;box-shadow:0 0 0 1px #000;display:inline-block}
+.node.ok .led{background:var(--cyan);box-shadow:0 0 0 1px #000,0 0 6px var(--cyan)}
+.node.bad .led{background:var(--amber)}
+/* clocks */
+.slots{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.slot{position:relative;width:46px;height:42px;padding:12px 0 0;font-family:var(--px);font-size:7px;letter-spacing:0;color:#041018;border:0;cursor:pointer;box-shadow:0 0 0 1px #000,inset 0 0 0 1px rgba(255,255,255,.25)}
+.slot small{position:absolute;top:3px;left:4px;font-size:6px;opacity:.7}
+.slot.t0{background:var(--cyan)}
+.slot.t1{background:#ffc760}.slot.t2{background:#c79bff}.slot.t3{background:#7dffb2}.slot.t4{background:#ff9f7a}.slot.t5{background:#ff7ad1}.slot.t6{background:#f5f5a0}
+.slot:hover{filter:brightness(1.2)}
+.daychips{display:flex;gap:4px;flex-wrap:wrap}.daychips button{flex:1 1 38px;height:36px;padding:0}
+/* library */
+.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px;margin-bottom:6px}
+.tagrow{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}.tagrow .chip{height:30px;padding:0 8px}
+.bulk{margin:6px 0}.bulk .chip{flex:0 1 auto;height:32px;padding:0 8px}.bulk input,.bulk select{flex:1 1 90px;min-height:32px}
+.selbox{display:flex;gap:9px;align-items:center;min-width:0;cursor:pointer;grid-column:1/-1}
+.selbox input{width:20px;height:20px;flex:none}.selbox .t{min-width:0}
+.chk.inl{min-height:32px}
+input.cap{width:60px;min-height:34px;padding:4px 6px;font-size:18px}
+/* planner */
+.plan{display:grid;gap:4px;margin:8px 0}
+.pseg{display:flex;gap:6px;align-items:center}
+.pseg b{flex:1 1 auto;font-weight:400;font-size:19px;color:#041018;background:var(--cyan);padding:7px 8px 4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 0 0 1px #000}
+.pseg input{width:62px;flex:none;min-height:34px;padding:4px 6px;font-size:18px}
+.pseg .chip{width:34px;height:34px;padding:0;flex:none;display:grid;place-items:center}
+/* health */
+.meter{display:grid;grid-template-columns:50px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:18px}
+.meter b{font-family:var(--px);font-size:7px;font-weight:400;letter-spacing:1px;color:var(--steel)}
+.meter i{display:block;height:12px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px #000}
+.meter u{display:block;height:100%;background:var(--cyan);text-decoration:none}
+.meter span{color:var(--ice);font-size:17px}
+/* boss */
+.chat{height:260px;overflow:auto;padding:8px;display:grid;align-content:start;gap:8px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px #000}
+.msg{display:grid;gap:2px;max-width:92%;padding:6px 8px 5px;font-size:19px;line-height:1.1;background:rgba(255,255,255,.06)}
+.msg b{font-family:var(--px);font-size:7px;font-weight:400;letter-spacing:1px;color:var(--steel)}
+.msg.bot{justify-self:start;box-shadow:inset 2px 0 0 var(--cyan)}.msg.you{justify-self:end;background:rgba(53,224,255,.09)}
+.msg span{color:var(--ice);overflow-wrap:anywhere}
+.chatform{display:flex;gap:6px;margin-top:8px}.chatform input{flex:1}.chatform .chip{flex:none;height:42px}
+.quick .chip{flex:1 1 70px;height:32px;padding:0 6px}
+.allow{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.allow .chk{min-height:32px;font-size:7px}
+.code{margin:0;padding:8px;font-size:16px;line-height:1.15;color:var(--ice);background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 1px #000;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+textarea[readonly]{font-size:16px}
+.example-tag{margin:0 0 8px;padding:6px 8px 4px;font-family:var(--px);font-size:7px;letter-spacing:1px;line-height:1.5;color:#2a1d00;background:var(--amber)}
+@media (max-width:640px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.allow{grid-template-columns:1fr}.slot{width:42px}}
+.seg.rng{display:flex;gap:6px;margin-bottom:8px}.seg.rng .chip{flex:1;height:34px}

@@ -7,6 +7,8 @@
   const EP = Object.assign({}, ST.ENDPOINTS || {});
   const API_BASE = (ST.API_BASE || '').replace(/\/+$/, '');
   const connected = !!API_BASE;
+  const TH = window.DW_THEME;
+  const K = (n, a) => TH.c(n, 'lcd', a), DF = () => { const f = TH.displayFont(); return f.px + 'px "' + f.family + '"'; };
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,6 +42,9 @@
     up: ['...#...', '..###..', '.#####.', '#######'],
     down: ['#######', '.#####.', '..###..', '...#...'],
     x: ['#.....#', '.#...#.', '..#.#..', '...#...', '..#.#..', '.#...#.', '#.....#'],
+    boss: ['.#####.', '#.#.#.#', '#######', '#.###.#', '.#####.', '..###..', '.#####.'],
+    heart: ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'],
+    link: ['..###.#', '.#...##', '#...##.', '#..##..', '.###...', '#......', '.......'],
     edit: ['.....##', '....###', '...###.', '..###..', '.###...', '###....', '##.....']
   };
   function pxSvg(name, s) {
@@ -64,32 +69,12 @@
 
   /* ───────── state (local drafts) ───────── */
   const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], DL = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  const TYPES = ['Music', 'Jingle', 'Promo', 'Station ID', 'Commercial', 'Interview', 'SFX', 'News'];
-  const seed = {
-    schedule: () => [
-      { id: uid(), name: 'Boom Bap Breakfast', days: [0, 1, 2, 3, 4], start: '06:00', end: '10:00', host: '', list: 'pl1', ex: true },
-      { id: uid(), name: 'Basement Tapes', days: [0, 1, 2, 3, 4], start: '10:00', end: '14:00', host: '', list: 'pl1', ex: true },
-      { id: uid(), name: 'Drumwork Cypher', days: [4, 5], start: '19:00', end: '22:00', host: '', list: 'pl1', ex: true },
-      { id: uid(), name: 'Late Night Loops', days: [0, 1, 2, 3, 4, 5, 6], start: '22:00', end: '06:00', host: '', list: 'pl1', ex: true }
-    ],
-    library: () => [
-      { id: 'l1', title: 'Owner Track 01', artist: 'Drumwork', type: 'Music', len: 259, on: true },
-      { id: 'l2', title: 'Owner Track 02', artist: 'Drumwork', type: 'Music', len: 189, on: true },
-      { id: 'l3', title: 'Drumwork Track 1', artist: 'Drumwork', type: 'Music', len: 215, on: true },
-      { id: 'l4', title: 'Drumwork Track 2', artist: 'Drumwork', type: 'Music', len: 101, on: true }
-    ],
-    playlists: () => [{ id: 'pl1', name: 'Main rotation (demo)', items: ['l1', 'l2', 'l3', 'l4'] }],
-    hosts: () => [],
-    promos: () => [
-      { id: uid(), name: 'Station ID (sample)', kind: 'Station ID', sponsor: '', every: 4, len: 8, on: true, ex: true },
-      { id: uid(), name: 'Sponsor spot (sample)', kind: 'Ad', sponsor: 'Your sponsor here', every: 8, len: 30, on: false, ex: true }
-    ],
-    settings: () => ({ name: 'Drumwork Radio', tag: 'Underground hip hop internet radio', tz: ST.TIMEZONE || 'America/Chicago', br: '128', xf: 3, lufs: -14, duck: true, live: true })
-  };
+  const TYPES = ['Music', 'Jingle', 'Promo', 'Station ID', 'Commercial', 'Skit', 'Interview', 'SFX', 'News'];
+  const SEEDS = window.DW_SEEDS;
   const D = {};
-  ['schedule', 'library', 'playlists', 'hosts', 'promos', 'settings'].forEach((k) => { D[k] = LS.get(k, null) || seed[k](); });
+  Object.keys(SEEDS).forEach((k) => { D[k] = LS.get(k, null) || SEEDS[k](); });
   const save = (k) => LS.set(k, D[k]);
-  let curPl = (D.playlists[0] || {}).id;
+  const OBJ_KEYS = ['settings', 'rules', 'liveCfg', 'boss', 'weekly'];
   let status = null, statusErr = '';
 
   /* ───────── tabs ───────── */
@@ -98,38 +83,46 @@
     $$('.view').forEach((v) => { v.hidden = v.id !== 'v-' + t; });
     $$('#side button').forEach((b) => { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (history.replaceState) history.replaceState(null, '', '#' + t);
-    onResize();
+    onResize(); if (window.DWS) DWS.emit('tab', t);
   }
 
   /* ───────── connection banner / badges ───────── */
+  const isSim = () => !connected && !!(window.DWS && DWS.engine && DWS.engine.enabled());
   function renderConn() {
-    const bar = $('#demoBar');
-    if (!connected) {
-      bar.className = 'demo-bar'; bar.innerHTML = '<b>DEMO MODE · NOT CONNECTED.</b> This page is not linked to a station yet (<b>stream/config.js</b> has no API_BASE). Nothing here controls any stream. Edits are saved only in this browser as drafts.';
-    } else if (status) { bar.className = 'demo-bar ok'; bar.innerHTML = '<b>CONNECTED</b> to ' + esc(API_BASE) + '. Showing what the station reports.'; }
-    else { bar.className = 'demo-bar'; bar.innerHTML = '<b>' + (statusErr ? 'CONNECTION PROBLEM' : 'CONNECTING…') + '</b> ' + esc(API_BASE) + (statusErr ? ' — ' + esc(statusErr) : '') + '. Treat everything below as NOT CONNECTED.'; }
-    const ok = connected && !!status;
+    const bar = $('#demoBar'), sim = isSim(); let html = '';
+    if (!connected && sim) {
+      bar.className = 'demo-bar sim'; html = '<b>DEMO MODE · DEMO ENGINE ON.</b> No station is connected (<b>stream/config.js</b> has no API_BASE). Everything that moves on this page is a <b>client-side simulation</b> made in your browser. Nothing is broadcasting and nothing here controls a real stream. <button type="button" class="linkbtn" id="engOffBtn">TURN DEMO ENGINE OFF</button>';
+    } else if (!connected) {
+      bar.className = 'demo-bar'; html = '<b>DEMO MODE · NOT CONNECTED · DEMO ENGINE OFF.</b> Nothing here controls any stream and no live data is shown. Edits are saved only in this browser as drafts. <button type="button" class="linkbtn" id="engOnBtn">TURN DEMO ENGINE ON</button>';
+    } else if (status) { bar.className = 'demo-bar ok'; html = '<b>CONNECTED</b> to ' + esc(API_BASE) + '. Showing what the station reports.'; }
+    else { bar.className = 'demo-bar'; html = '<b>' + (statusErr ? 'CONNECTION PROBLEM' : 'CONNECTING…') + '</b> ' + esc(API_BASE) + (statusErr ? ' — ' + esc(statusErr) : '') + '. Treat everything below as NOT CONNECTED.'; }
+    if (bar._h !== html) { bar.innerHTML = html; bar._h = html; const eb = $('#engOffBtn') || $('#engOnBtn'); if (eb) eb.addEventListener('click', () => { DWS.engine.set(!DWS.engine.enabled()); }); }
+    const ok = (connected && !!status) || (sim && !!status);
     $$('[data-badge]').forEach((b) => {
-      if (b.classList.contains('nc')) { b.textContent = ok ? 'CONNECTED' : 'NOT CONNECTED'; b.classList.toggle('ok', ok); }
+      if (b.classList.contains('nc')) { b.textContent = connected ? (ok ? 'CONNECTED' : 'NOT CONNECTED') : (sim ? 'SIMULATED' : 'NOT CONNECTED'); b.classList.toggle('ok', connected && ok); b.classList.toggle('simb', sim); }
       else b.textContent = connected ? 'DRAFT' : 'DEMO';
     });
     const on = ok && status.onAir === true;
-    $('#airPill').classList.toggle('live', on); $('#airText').textContent = on ? 'ON AIR' : (ok ? 'OFF AIR' : 'OFF AIR · DEMO');
-    const sign = $('#sign'); sign.classList.toggle('live', on);
-    $('#signText').textContent = on ? 'ON AIR' : 'OFF AIR';
-    $('#signSub').textContent = ok ? (on ? 'The station reports it is on air.' : 'The station reports it is off air.') : 'DEMO · no station is running';
+    $('#airPill').classList.toggle('live', on && !sim); $('#airPill').classList.toggle('sim', on && sim);
+    $('#airText').textContent = sim ? (on ? 'SIM ON AIR · DEMO' : 'SIM OFF AIR · DEMO') : on ? 'ON AIR' : (ok ? 'OFF AIR' : 'OFF AIR · DEMO');
+    const sign = $('#sign'); sign.classList.toggle('live', on && !sim); sign.classList.toggle('sim', on && sim);
+    $('#signText').textContent = sim ? (on ? 'SIM ON AIR' : 'SIM OFF AIR') : on ? 'ON AIR' : 'OFF AIR';
+    $('#signSub').textContent = sim ? 'DEMO ENGINE · nothing is broadcasting' : ok ? (on ? 'The station reports it is on air.' : 'The station reports it is off air.') : 'DEMO · no station is running';
     const kv = (id, v) => { const e = $(id); e.textContent = v || '—'; e.classList.toggle('empty', !v); };
     kv('#kvSource', ok && status.source); kv('#kvMode', ok && status.mode); kv('#kvNext', ok && status.next && ((status.next.title || '') + (status.next.artist ? ' — ' + status.next.artist : '')));
     const H = status && status.health || {};
-    const rows = [['STREAM (ICECAST)', H.icecast || H.stream], ['AUTODJ (LIQUIDSOAP)', H.autodj], ['CONTROL API', ok ? 'ok' : (connected && statusErr ? 'down' : null)], ['LIVE DJ INPUT', H.live]];
-    $('#health').innerHTML = rows.map(([n, v]) => '<li class="' + (v === 'ok' ? 'ok' : v ? 'bad' : '') + '"><i class="led"></i><b>' + n + '</b><span>' + (v ? esc(String(v).toUpperCase()) : 'NOT CONNECTED') + '</span></li>').join('');
-    $('#ctlNote').textContent = connected ? 'Commands are sent to the station API. If the station is unreachable they will show as FAILED in the log.' : 'Buttons don’t control anything yet — there is no station server. Each press is only written to the log below as NOT SENT.';
+    const hv = (v) => (v && typeof v === 'object' ? v.s : v);
+    const rows = [['STREAM (ICECAST)', hv(H.icecast) || hv(H.stream)], ['AUTODJ (LIQUIDSOAP)', hv(H.autodj)], ['CONTROL API', ok ? 'ok' : (connected && statusErr ? 'down' : null)], ['LIVE DJ INPUT', hv(H.live)]];
+    $('#health').innerHTML = rows.map(([n, v]) => '<li class="' + (v === 'ok' ? 'ok' : v ? 'bad' : '') + '"><i class="led"></i><b>' + n + '</b><span>' + (v ? esc(String(v).toUpperCase()) + (sim ? ' · SIM' : '') : 'NOT CONNECTED') + '</span></li>').join('');
+    $('#ctlNote').textContent = connected ? 'Commands are sent to the station API. If the station is unreachable they will show as FAILED in the log.' : sim ? 'DEMO ENGINE: buttons drive the simulation only. Nothing is sent anywhere and no real stream changes.' : 'Buttons don’t control anything yet — there is no station server. Each press is only written to the log below as NOT SENT.';
     $$('[data-publish]').forEach((b) => { b.title = connected ? 'Send this list to the station' : 'Not connected — nothing will be sent'; });
     $('#cMon').setAttribute('aria-disabled', ST.STREAM_URL ? 'false' : 'true');
-    $('#lcdText').textContent = lcdInfo().title + '. ' + (ok ? (on ? 'On air.' : 'Off air.') : 'Not connected.');
+    $('#lcdText').textContent = lcdInfo().title + '. ' + (sim ? 'Demo engine simulation.' : ok ? (on ? 'On air.' : 'Off air.') : 'Not connected.');
+    if (window.DWS) DWS.emit('status', status);
   }
   async function pollStatus() {
-    if (!connected) return;
+    if (isSim()) { status = DWS.engine.status(); statusErr = ''; renderConn(); return; }
+    if (!connected) { status = null; renderConn(); return; }
     try { status = await api('GET', EP.status || '/status'); statusErr = ''; } catch (e) { status = null; statusErr = e.message; }
     renderConn();
   }
@@ -141,21 +134,23 @@
     const ol = $('#cmdLog');
     ol.innerHTML = cmdLog.length ? cmdLog.map((c) => '<li><b>' + new Date(c.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + '</b> ' + esc(c.cmd) + ' — ' + (c.bad ? '<i>' + esc(c.result) + '</i>' : esc(c.result)) + '</li>').join('') : '<li class="empty">No commands yet.</li>';
   }
-  async function command(name, key, fallback) {
+  async function command(name, key, fallback, body) {
+    if (isSim()) { const r = DWS.engine.command(key, body); logCmd(name, 'SIM: ' + r, false); toast('SIM · ' + name + ': ' + r); pollStatus(); return r; }
     if (!connected) { logCmd(name, 'NOT SENT (not connected)', true); toast(name + ': not connected — nothing was sent.'); return; }
-    try { await api('POST', EP[key] || fallback); logCmd(name, 'sent OK'); toast(name + ' sent.'); pollStatus(); }
+    try { await api('POST', EP[key] || fallback, body); logCmd(name, 'sent OK'); toast(name + ' sent.'); pollStatus(); return 'ok'; }
     catch (e) { logCmd(name, 'FAILED (' + e.message + ')', true); toast(name + ' failed: ' + e.message); }
   }
   async function publish(kind) {
     const data = kind === 'settings' ? D.settings : D[kind];
+    if (isSim()) { const m = 'SIM: accepted by the demo engine only — nothing was sent to any station'; logCmd('PUBLISH ' + kind.toUpperCase(), m); toast(m); return; }
     if (!connected) { logCmd('PUBLISH ' + kind.toUpperCase(), 'NOT SENT (not connected)', true); toast('Not connected — ' + kind + ' was not sent. Your draft is saved in this browser.'); return; }
     try { await api('PUT', EP[kind] || '/' + kind, data); logCmd('PUBLISH ' + kind.toUpperCase(), 'sent OK'); toast('Published ' + kind + '.'); }
     catch (e) { logCmd('PUBLISH ' + kind.toUpperCase(), 'FAILED (' + e.message + ')', true); toast('Publish failed: ' + e.message); }
   }
   async function syncFromStation() {
     if (!connected) return;
-    for (const k of ['schedule', 'library', 'playlists', 'hosts', 'promos', 'settings']) {
-      try { const d = await api('GET', EP[k] || '/' + k); if (d != null && (k === 'settings' ? typeof d === 'object' : Array.isArray(d))) { D[k] = d; save(k); } } catch (e) { /* keep local draft */ }
+    for (const k of Object.keys(D)) {
+      try { const d = await api('GET', EP[k] || '/' + k); if (d != null && (OBJ_KEYS.indexOf(k) >= 0 ? (d && typeof d === 'object' && !Array.isArray(d)) : Array.isArray(d))) { D[k] = d; save(k); } } catch (e) { /* keep local draft */ }
     }
     renderAll();
   }
@@ -165,13 +160,13 @@
   const maskCache = new Map(), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
   function mask(text, color) {
     const key = color + '|' + text; let m = maskCache.get(key); if (m) return m;
-    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); x.font = '8px Silkscreen';
-    const w = Math.max(1, Math.ceil(x.measureText(text).width) + 1); c.width = w; c.height = 12; x.font = '8px Silkscreen'; x.fillStyle = '#fff'; x.fillText(text, 0, 8);
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); x.font = DF();
+    const w = Math.max(1, Math.ceil(x.measureText(text).width) + 1); c.width = w; c.height = 12; x.font = DF(); x.fillStyle = '#fff'; x.fillText(text, 0, 8);
     const id = x.getImageData(0, 0, w, 12), d = id.data, rgb = color.match(/\d+/g).map(Number);
     for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > 120; d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = on ? 255 : 0; }
     x.putImageData(id, 0, 0); m = { c, w }; maskCache.set(key, m); return m;
   }
-  const txt = (x, s, px, py, col) => { const m = mask(s, col || 'rgb(53,224,255)'); x.drawImage(m.c, Math.round(px), Math.round(py)); return m.w; };
+  const txt = (x, s, px, py, col) => { const m = mask(s, col || K('cy')); x.drawImage(m.c, Math.round(px), Math.round(py)); return m.w; };
   function makeBg(W, H) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), id = x.createImageData(W, H), d = id.data, c1 = [3, 30, 42], c2 = [2, 12, 20];
     for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const t = y / (H - 1) * 5, lo = Math.floor(t), q = (t - lo > BAYER[(y & 3) * 4 + (xx & 3)] ? lo + 1 : lo) / 5, i = (y * W + xx) * 4; for (let k = 0; k < 3; k++) d[i + k] = c1[k] + (c2[k] - c1[k]) * q; d[i + 3] = 255; }
@@ -181,12 +176,13 @@
   function digit(x, ch, X, Y) {
     const w = 11, h = 21, t = 3, hf = (h - t) / 2;
     const s = { a: [X + 1, Y, w - 2, t], d: [X + 1, Y + h - t, w - 2, t], g: [X + 1, Y + hf, w - 2, t], f: [X, Y + 1, t, hf + t - 2], b: [X + w - t, Y + 1, t, hf + t - 2], e: [X, Y + hf + 1, t, hf + t - 2], c: [X + w - t, Y + hf + 1, t, hf + t - 2] }, on = SEG[ch] || '';
-    for (const k in s) { const r = s[k], lit = on.indexOf(k) >= 0; x.fillStyle = lit ? '#1fb6d8' : 'rgba(53,224,255,.08)'; x.fillRect(r[0], r[1], r[2], r[3]); if (lit) { x.fillStyle = '#9ff6ff'; if (r[2] > r[3]) x.fillRect(r[0], r[1], r[2], 1); else x.fillRect(r[0], r[1], 1, r[3]); } }
+    for (const k in s) { const r = s[k], lit = on.indexOf(k) >= 0; x.fillStyle = lit ? K('mid') : K('cy', .08); x.fillRect(r[0], r[1], r[2], r[3]); if (lit) { x.fillStyle = K('hi'); if (r[2] > r[3]) x.fillRect(r[0], r[1], r[2], 1); else x.fillRect(r[0], r[1], 1, r[3]); } }
   }
   const logo = new Image(); logo.src = 'assets/kndrx-pixel-cyan.png';
   function lcdInfo() {
     const np = status && status.nowPlaying;
-    if (connected && status && np) return { title: ((np.title || 'Unknown') + (np.artist ? ' - ' + np.artist : '')), el: np.elapsed, on: status.onAir === true, ok: true };
+    if ((connected || isSim()) && status && np) return { title: ((np.title || 'Unknown') + (np.artist ? ' - ' + np.artist : '')), el: np.elapsed, on: status.onAir === true, ok: true, sim: isSim() };
+    if (isSim()) return { title: 'DEMO ENGINE - PRESS START', el: null, on: false, ok: false, sim: true };
     return { title: connected ? (statusErr ? 'CONNECTION PROBLEM' : 'CONNECTING') : 'NOT CONNECTED', el: null, on: false, ok: false };
   }
   function drawLCD(now) {
@@ -194,23 +190,23 @@
     if (!lcd.bg || lcd.bg.width !== W) lcd.bg = makeBg(W, H); x.drawImage(lcd.bg, 0, 0);
     const i = lcdInfo(), sec = i.el != null ? Math.floor(i.el) : null;
     let s4 = ['-', '-', '-', '-']; if (sec != null) { const m = Math.min(99, Math.floor(sec / 60)), ss = sec % 60; s4 = [Math.floor(m / 10), m % 10, Math.floor(ss / 10), ss % 10]; }
-    digit(x, s4[0], 5, 4); digit(x, s4[1], 19, 4); x.fillStyle = '#9ff6ff'; x.fillRect(33, 10, 3, 3); x.fillRect(33, 17, 3, 3); digit(x, s4[2], 39, 4); digit(x, s4[3], 53, 4);
-    txt(x, 'DRUMWORK RADIO', 71, 3, 'rgb(159,246,255)');
-    txt(x, i.ok ? 'STATION REPORTS' : 'NO STATION LINKED', 71, 12, 'rgb(31,182,216)');
-    txt(x, i.on ? 'ON AIR' : 'OFF AIR', 71, 21, i.on ? 'rgb(255,110,110)' : 'rgb(80,140,170)');
-    x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(3, 29, W - 6, 11); x.fillStyle = 'rgba(53,224,255,.18)'; x.fillRect(3, 29, W - 6, 1); x.fillRect(3, 39, W - 6, 1);
+    digit(x, s4[0], 5, 4); digit(x, s4[1], 19, 4); x.fillStyle = K('hi'); x.fillRect(33, 10, 3, 3); x.fillRect(33, 17, 3, 3); digit(x, s4[2], 39, 4); digit(x, s4[3], 53, 4);
+    txt(x, TH.text('stationName').toUpperCase().slice(0, 20), 71, 3, K('hi'));
+    txt(x, i.sim ? 'DEMO ENGINE - SIM' : i.ok ? 'STATION REPORTS' : 'NO STATION LINKED', 71, 12, K('mid'));
+    txt(x, i.on ? (i.sim ? 'SIM ON AIR' : 'ON AIR') : (i.sim ? 'SIM OFF AIR' : 'OFF AIR'), 71, 21, i.sim ? 'rgb(255,199,96)' : i.on ? 'rgb(255,110,110)' : K('ax'));
+    x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(3, 29, W - 6, 11); x.fillStyle = K('cy', .18); x.fillRect(3, 29, W - 6, 1); x.fillRect(3, 39, W - 6, 1);
     const line = i.title.toUpperCase() + (i.ok ? '' : '  ***  DEMO - NOTHING IS PLAYING  ***  ');
-    if (!lcd.mq || lcd.mq.line !== line) lcd.mq = { line, m: mask(line, 'rgb(191,248,255)') };
+    if (!lcd.mq || lcd.mq.line !== line) lcd.mq = { line, m: mask(line, K('tx')) };
     x.save(); x.beginPath(); x.rect(5, 29, W - 10, 11); x.clip();
     if (lcd.mq.m.w <= W - 10) x.drawImage(lcd.mq.m.c, 5, 30); else { lcd.scroll = (lcd.scroll + 0.5) % lcd.mq.m.w; const o = Math.floor(lcd.scroll); x.drawImage(lcd.mq.m.c, 5 - o, 30); x.drawImage(lcd.mq.m.c, 5 - o + lcd.mq.m.w, 30); }
     x.restore();
     const ay = 45, ah = 26;
     if (logo.complete && logo.naturalWidth) { x.globalAlpha = 0.45; x.drawImage(logo, Math.round((W - logo.naturalWidth) / 2), ay + Math.round((ah - logo.naturalHeight) / 2) - 1); x.globalAlpha = 1; }
-    x.fillStyle = 'rgba(53,224,255,.12)'; for (let px = 4; px < W - 4; px += 4) x.fillRect(px, ay + ah - 1, 3, 1);
-    if (!i.ok && (Math.floor(now / 700) % 2)) { const m = mask('NO SIGNAL', 'rgb(159,246,255)'); x.fillStyle = 'rgba(2,12,20,.75)'; x.fillRect(Math.round((W - m.w) / 2) - 3, ay + 7, m.w + 6, 11); x.drawImage(m.c, Math.round((W - m.w) / 2), ay + 8); }
+    x.fillStyle = K('cy', .12); for (let px = 4; px < W - 4; px += 4) x.fillRect(px, ay + ah - 1, 3, 1);
+    if (!i.ok && (Math.floor(now / 700) % 2)) { const m = mask('NO SIGNAL', K('hi')); x.fillStyle = K('bg2', .75); x.fillRect(Math.round((W - m.w) / 2) - 3, ay + 7, m.w + 6, 11); x.drawImage(m.c, Math.round((W - m.w) / 2), ay + 8); }
   }
   function fit(canvas, wrap, h) {
-    const cw = wrap.clientWidth || 300, sc = cw >= 500 ? 3 : 2, W = Math.max(60, Math.floor(cw / sc));
+    const cw = wrap.clientWidth || 300, sc = TH.scaleFor(cw), W = Math.max(60, Math.floor(cw / sc));
     if (canvas.width !== W || canvas.height !== h) { canvas.width = W; canvas.height = h; }
     canvas.style.width = W * sc + 'px'; canvas.style.height = h * sc + 'px'; const s = wrap.querySelector('.lcd-scan'); if (s) s.style.setProperty('--s', sc); return { W, sc };
   }
@@ -224,7 +220,7 @@
   let editShow = null, selDays = [0, 1, 2, 3, 4];
   const hostName = (id) => { const h = D.hosts.find((x) => x.id === id); return h ? h.name : ''; };
   const plName = (id) => { const p = D.playlists.find((x) => x.id === id); return p ? p.name : ''; };
-  const COLORS = ['#35e0ff', '#7ab8ff', '#9ff6ff', '#5ad6c4', '#8fa8ff', '#6fd0ff'];
+  const COLORS = [K('cy'), '#7ab8ff', K('hi'), '#5ad6c4', '#8fa8ff', '#6fd0ff'];
   function intervals(sh) { const a = hhmm(sh.start), b = hhmm(sh.end); return b > a ? [[a, b, 0]] : [[a, 1440, 0], [0, b, 1]]; }
   function renderSchedule() {
     $('#schEx').hidden = !D.schedule.some((s) => s.ex);
@@ -254,10 +250,10 @@
   function renderDays() {
     $('#sDays').innerHTML = DL.map((l, i) => '<button type="button" class="chip" data-day="' + i + '" aria-pressed="' + (selDays.includes(i) ? 'true' : 'false') + '" aria-label="' + DAYS[i] + '">' + l + '</button>').join('');
   }
-  function resetShowForm() { editShow = null; $('#schForm').reset(); selDays = [0, 1, 2, 3, 4]; renderDays(); $('#schFormTitle').textContent = 'ADD SHOW'; $('#sSave').textContent = 'SAVE SHOW'; $('#sCancel').hidden = true; $('#sDelete').hidden = true; }
+  function resetShowForm() { editShow = null; $('#schForm').reset(); $('#sT10').checked = true; selDays = [0, 1, 2, 3, 4]; renderDays(); $('#schFormTitle').textContent = 'ADD SHOW'; $('#sSave').textContent = 'SAVE SHOW'; $('#sCancel').hidden = true; $('#sDelete').hidden = true; }
   function loadShow(id) {
     const sh = D.schedule.find((s) => s.id === id); if (!sh) return; editShow = id;
-    $('#sName').value = sh.name; $('#sStart').value = sh.start; $('#sEnd').value = sh.end; selDays = sh.days.slice(); renderDays(); fillSelects(); $('#sHost').value = sh.host || ''; $('#sList').value = sh.list || '';
+    $('#sName').value = sh.name; $('#sStart').value = sh.start; $('#sEnd').value = sh.end; selDays = sh.days.slice(); renderDays(); fillSelects(); $('#sHost').value = sh.host || ''; $('#sList').value = sh.list || ''; $('#sT10').checked = sh.t10 !== false; $('#sCut').checked = !!sh.cut;
     $('#schFormTitle').textContent = 'EDIT SHOW'; $('#sSave').textContent = 'UPDATE SHOW'; $('#sCancel').hidden = false; $('#sDelete').hidden = false; $('#sName').focus();
   }
   function wireSchedule() {
@@ -265,7 +261,7 @@
     $('#schForm').addEventListener('submit', (e) => {
       e.preventDefault(); const name = $('#sName').value.trim(), st = $('#sStart').value, en = $('#sEnd').value;
       if (!name || !st || !en) return; if (!selDays.length) { toast('Pick at least one day.'); return; } if (st === en) { toast('Start and end can’t be the same time.'); return; }
-      const rec = { id: editShow || uid(), name, days: selDays.slice(), start: st, end: en, host: $('#sHost').value, list: $('#sList').value, ex: false };
+      const rec = { id: editShow || uid(), name, days: selDays.slice(), start: st, end: en, host: $('#sHost').value, list: $('#sList').value, t10: $('#sT10').checked, cut: $('#sCut').checked, ex: false };
       const i = D.schedule.findIndex((s) => s.id === rec.id); if (i >= 0) D.schedule[i] = rec; else D.schedule.push(rec);
       save('schedule'); resetShowForm(); renderSchedule(); toast('Show saved to this browser (draft).');
     });
@@ -278,91 +274,28 @@
     $('#schClearEx').addEventListener('click', () => { D.schedule = D.schedule.filter((s) => !s.ex); save('schedule'); renderSchedule(); });
   }
 
-  /* ───────── library + playlists ───────── */
-  function renderLibrary() {
-    $('#libList').innerHTML = D.library.length ? D.library.map((it) => '<li class="' + (it.on ? '' : 'off') + '"><div class="t"><b>' + esc(it.title) + '</b><span>' + esc(it.artist || '—') + ' · ' + esc(it.type) + ' · ' + (it.len ? fmtLen(it.len) : '--:--') + '</span></div><div class="act"><button class="chip" type="button" data-ltog="' + it.id + '" aria-pressed="' + (it.on ? 'true' : 'false') + '">' + (it.on ? 'ON' : 'OFF') + '</button><button class="kb kb-sm" type="button" data-ldel="' + it.id + '" aria-label="Delete ' + esc(it.title) + '">' + ic('x') + '</button></div></li>').join('') : '<li class="empty">Library is empty.</li>';
-    const sel = $('#plSel'); if (!D.playlists.find((p) => p.id === curPl)) curPl = (D.playlists[0] || {}).id;
-    sel.innerHTML = D.playlists.length ? D.playlists.map((p) => '<option value="' + p.id + '"' + (p.id === curPl ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') : '<option value="">No playlists</option>';
-    const pl = D.playlists.find((p) => p.id === curPl);
-    $('#plItems').innerHTML = pl && pl.items.length ? pl.items.map((id, i) => { const it = D.library.find((x) => x.id === id); return '<li><div class="t"><b>' + (i + 1) + '. ' + esc(it ? it.title : '(removed item)') + '</b><span>' + (it ? esc(it.artist || '—') + ' · ' + esc(it.type) : '') + '</span></div><div class="act"><button class="kb kb-sm" type="button" data-pup="' + i + '" aria-label="Move up">' + ic('up') + '</button><button class="kb kb-sm" type="button" data-pdn="' + i + '" aria-label="Move down">' + ic('down') + '</button><button class="kb kb-sm" type="button" data-prm="' + i + '" aria-label="Remove">' + ic('x') + '</button></div></li>'; }).join('') : '<li class="empty">' + (pl ? 'This playlist is empty.' : 'Create a playlist.') + '</li>';
-    $('#plAddSel').innerHTML = D.library.map((it) => '<option value="' + it.id + '">' + esc(it.title) + '</option>').join('');
-    $('#plName').value = pl ? pl.name : '';
-    fillSelects();
-  }
-  function wireLibrary() {
-    $('#lType').innerHTML = TYPES.map((t) => '<option>' + t + '</option>').join('');
-    $('#libForm').addEventListener('submit', (e) => { e.preventDefault(); const title = $('#lTitle').value.trim(); if (!title) return; D.library.push({ id: uid(), title, artist: $('#lArtist').value.trim(), type: $('#lType').value, len: parseLen($('#lLen').value), on: true }); save('library'); $('#libForm').reset(); renderLibrary(); toast('Added to the library draft (no audio file — needs the station server).'); });
-    $('#libList').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-ltog]'); if (t) { const it = D.library.find((x) => x.id === t.dataset.ltog); it.on = !it.on; save('library'); renderLibrary(); return; }
-      const d = e.target.closest('[data-ldel]'); if (d) { D.library = D.library.filter((x) => x.id !== d.dataset.ldel); D.playlists.forEach((p) => { p.items = p.items.filter((i) => i !== d.dataset.ldel); }); save('library'); save('playlists'); renderLibrary(); }
-    });
-    $('#plSel').addEventListener('change', (e) => { curPl = e.target.value; renderLibrary(); });
-    $('#plNew').addEventListener('click', () => { const cur = D.playlists.find((x) => x.id === curPl); let n = $('#plName').value.trim(); if (!n || (cur && n === cur.name)) n = 'Playlist ' + (D.playlists.length + 1); const p = { id: uid(), name: n, items: [] }; D.playlists.push(p); curPl = p.id; save('playlists'); renderLibrary(); });
-    $('#plRename').addEventListener('click', () => { const p = D.playlists.find((x) => x.id === curPl); const n = $('#plName').value.trim(); if (p && n) { p.name = n; save('playlists'); renderLibrary(); } });
-    $('#plDel').addEventListener('click', () => { if (!curPl) return; D.playlists = D.playlists.filter((p) => p.id !== curPl); save('playlists'); curPl = (D.playlists[0] || {}).id; renderLibrary(); renderSchedule(); });
-    $('#plAdd').addEventListener('click', () => { const p = D.playlists.find((x) => x.id === curPl), id = $('#plAddSel').value; if (!p || !id) { toast('Make a playlist and pick an item first.'); return; } p.items.push(id); save('playlists'); renderLibrary(); });
-    $('#plItems').addEventListener('click', (e) => {
-      const p = D.playlists.find((x) => x.id === curPl); if (!p) return; const b = e.target.closest('button'); if (!b) return;
-      const a = b.dataset; let i;
-      if (a.pup != null) { i = +a.pup; if (i > 0) [p.items[i - 1], p.items[i]] = [p.items[i], p.items[i - 1]]; }
-      else if (a.pdn != null) { i = +a.pdn; if (i < p.items.length - 1) [p.items[i + 1], p.items[i]] = [p.items[i], p.items[i + 1]]; }
-      else if (a.prm != null) p.items.splice(+a.prm, 1); else return;
-      save('playlists'); renderLibrary();
-    });
-  }
-
-  /* ───────── hosts ───────── */
-  let editHost = null;
-  function renderHosts() {
-    $('#hostList').innerHTML = D.hosts.length ? D.hosts.map((h) => '<li class="' + (h.on ? '' : 'off') + '"><div class="t"><b>' + esc(h.name) + '</b><span>' + esc(h.voice || 'no voice set') + (h.notes ? ' · ' + esc(h.notes.slice(0, 60)) : '') + '</span></div><div class="act"><button class="chip" type="button" data-htog="' + h.id + '" aria-pressed="' + (h.on ? 'true' : 'false') + '">' + (h.on ? 'ON' : 'OFF') + '</button><button class="kb kb-sm" type="button" data-hed="' + h.id + '" aria-label="Edit ' + esc(h.name) + '">' + ic('edit') + '</button><button class="kb kb-sm" type="button" data-hdel="' + h.id + '" aria-label="Delete ' + esc(h.name) + '">' + ic('x') + '</button></div></li>').join('') : '<li class="empty">No hosts yet. Add one with the form (draft only).</li>';
-    fillSelects();
-  }
-  function resetHost() { editHost = null; $('#hostForm').reset(); $('#hOn').checked = true; $('#hostFormTitle').textContent = 'ADD HOST'; $('#hCancel').hidden = true; }
-  function wireHosts() {
-    $('#hostForm').addEventListener('submit', (e) => { e.preventDefault(); const name = $('#hName').value.trim(); if (!name) return; const rec = { id: editHost || uid(), name, voice: $('#hVoice').value.trim(), notes: $('#hNotes').value.trim(), on: $('#hOn').checked }; const i = D.hosts.findIndex((h) => h.id === rec.id); if (i >= 0) D.hosts[i] = rec; else D.hosts.push(rec); save('hosts'); resetHost(); renderHosts(); toast('Host saved (draft).'); });
-    $('#hCancel').addEventListener('click', resetHost);
-    $('#hostList').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-htog]'); if (t) { const h = D.hosts.find((x) => x.id === t.dataset.htog); h.on = !h.on; save('hosts'); renderHosts(); return; }
-      const d = e.target.closest('[data-hdel]'); if (d) { D.hosts = D.hosts.filter((x) => x.id !== d.dataset.hdel); D.schedule.forEach((s) => { if (s.host === d.dataset.hdel) s.host = ''; }); save('hosts'); save('schedule'); renderHosts(); renderSchedule(); return; }
-      const ed = e.target.closest('[data-hed]'); if (ed) { const h = D.hosts.find((x) => x.id === ed.dataset.hed); editHost = h.id; $('#hName').value = h.name; $('#hVoice').value = h.voice; $('#hNotes').value = h.notes; $('#hOn').checked = h.on; $('#hostFormTitle').textContent = 'EDIT HOST'; $('#hCancel').hidden = false; $('#hName').focus(); }
-    });
-  }
-
-  /* ───────── promos ───────── */
-  let editPromo = null;
-  function renderPromos() {
-    $('#proEx').hidden = !D.promos.some((p) => p.ex);
-    $('#promoList').innerHTML = D.promos.length ? D.promos.map((p) => '<li class="' + (p.on ? '' : 'off') + '"><div class="t"><b>' + esc(p.name) + '</b><span>' + esc(p.kind) + (p.sponsor ? ' · ' + esc(p.sponsor) : '') + ' · every ' + p.every + ' tracks · ' + p.len + 's' + (p.ex ? ' <em>EXAMPLE</em>' : '') + '</span></div><div class="act"><button class="chip" type="button" data-ptog="' + p.id + '" aria-pressed="' + (p.on ? 'true' : 'false') + '">' + (p.on ? 'ON' : 'OFF') + '</button><button class="kb kb-sm" type="button" data-ped="' + p.id + '" aria-label="Edit ' + esc(p.name) + '">' + ic('edit') + '</button><button class="kb kb-sm" type="button" data-pdel="' + p.id + '" aria-label="Delete ' + esc(p.name) + '">' + ic('x') + '</button></div></li>').join('') : '<li class="empty">No spots yet.</li>';
-  }
-  function resetPromo() { editPromo = null; $('#promoForm').reset(); $('#pOn').checked = true; $('#pEvery').value = 6; $('#pLen').value = 30; $('#pCancel').hidden = true; }
-  function wirePromos() {
-    $('#promoForm').addEventListener('submit', (e) => { e.preventDefault(); const name = $('#pName').value.trim(); if (!name) return; const rec = { id: editPromo || uid(), name, kind: $('#pKind').value, sponsor: $('#pSponsor').value.trim(), every: clamp(+$('#pEvery').value || 6, 1, 50), len: clamp(+$('#pLen').value || 30, 1, 300), on: $('#pOn').checked, ex: false }; const i = D.promos.findIndex((p) => p.id === rec.id); if (i >= 0) D.promos[i] = rec; else D.promos.push(rec); save('promos'); resetPromo(); renderPromos(); toast('Spot saved (draft).'); });
-    $('#pCancel').addEventListener('click', resetPromo);
-    $('#proClearEx').addEventListener('click', () => { D.promos = D.promos.filter((p) => !p.ex); save('promos'); renderPromos(); });
-    $('#promoList').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-ptog]'); if (t) { const p = D.promos.find((x) => x.id === t.dataset.ptog); p.on = !p.on; save('promos'); renderPromos(); return; }
-      const d = e.target.closest('[data-pdel]'); if (d) { D.promos = D.promos.filter((x) => x.id !== d.dataset.pdel); save('promos'); renderPromos(); return; }
-      const ed = e.target.closest('[data-ped]'); if (ed) { const p = D.promos.find((x) => x.id === ed.dataset.ped); editPromo = p.id; $('#pName').value = p.name; $('#pKind').value = p.kind; $('#pSponsor').value = p.sponsor; $('#pEvery').value = p.every; $('#pLen').value = p.len; $('#pOn').checked = p.on; $('#pCancel').hidden = false; $('#pName').focus(); }
-    });
-  }
-
   /* ───────── listeners (placeholder) ───────── */
   let listeners = null;
   function renderStats() {
-    const L = listeners || {}, v = (x) => (connected && listeners && x != null ? String(x) : '--');
+    const L = listeners || {}, v = (x) => ((connected || isSim()) && listeners && x != null ? String(x) : '--');
     $('#stats').innerHTML = [['LISTENING NOW', v(L.now)], ['PEAK 24 H', v(L.peak24h)], ['COUNTRIES', v(L.countries)], ['TOTAL TODAY', v(L.today)]].map(([n, x]) => '<div class="stat"><b>' + esc(x) + '</b><small>' + n + '</small></div>').join('');
-    $('#chartMsg').hidden = !!(connected && listeners && Array.isArray(L.history) && L.history.length);
+    $('#chartMsg').hidden = !!((connected || isSim()) && listeners && Array.isArray(L.history) && L.history.length);
     drawChart();
   }
   function drawChart() {
-    const c = $('#chart'); if (!c || !c.offsetParent) return; const w = c.parentElement.clientWidth - 10, sc = w >= 500 ? 3 : 2, W = Math.max(60, Math.floor(w / sc)), H = 40;
-    c.width = W; c.height = H; c.style.width = W * sc + 'px'; c.style.height = H * sc + 'px'; const x = c.getContext('2d'); x.fillStyle = '#02121b'; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(53,224,255,.14)'; for (let gy = 8; gy < H; gy += 8) for (let gx = 0; gx < W; gx += 3) x.fillRect(gx, gy, 1, 1);
-    const hist = connected && listeners && listeners.history; if (!Array.isArray(hist) || !hist.length) return;
-    const max = Math.max(1, ...hist.map((p) => p.n || 0)); x.fillStyle = '#35e0ff';
+    const c = $('#chart'); if (!c || !c.offsetParent) return; const w = c.parentElement.clientWidth - 10, sc = TH.scaleFor(w), W = Math.max(60, Math.floor(w / sc)), H = 40;
+    c.width = W; c.height = H; c.style.width = W * sc + 'px'; c.style.height = H * sc + 'px'; const x = c.getContext('2d'); x.fillStyle = K('bg2'); x.fillRect(0, 0, W, H);
+    x.fillStyle = K('cy', .14); for (let gy = 8; gy < H; gy += 8) for (let gx = 0; gx < W; gx += 3) x.fillRect(gx, gy, 1, 1);
+    const hist = (connected || isSim()) && listeners && listeners.history; if (!Array.isArray(hist) || !hist.length) return;
+    const max = Math.max(1, ...hist.map((p) => p.n || 0)); x.fillStyle = K('cy');
     hist.forEach((p, i) => { const px = Math.floor(i / hist.length * W), h = Math.round((p.n || 0) / max * (H - 4)); x.fillRect(px, H - h - 1, Math.max(1, Math.floor(W / hist.length) - 1), h); });
   }
-  async function loadListeners() { if (!connected) return; try { listeners = await api('GET', EP.listeners || '/listeners'); } catch (e) { listeners = null; } renderStats(); }
+  let lrange = 'today';
+  async function loadListeners() {
+    if (isSim()) { listeners = DWS.engine.listeners(lrange); renderStats(); return; }
+    if (!connected) { listeners = null; renderStats(); return; }
+    try { listeners = await api('GET', (EP.listeners || '/listeners') + '?range=' + lrange); } catch (e) { listeners = null; } renderStats();
+  }
 
   /* ───────── settings / connection ───────── */
   function renderSettings() {
@@ -374,13 +307,13 @@
   function wireSettings() {
     $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); Object.assign(D.settings, { name: $('#stName').value.trim(), tag: $('#stTag').value.trim(), tz: $('#stTz').value.trim(), br: $('#stBr').value, xf: +$('#stXf').value, lufs: +$('#stLufs').value, duck: $('#stDuck').checked, live: $('#stLive').checked }); save('settings'); toast('Settings draft saved in this browser.'); });
     $('#stExport').addEventListener('click', () => {
-      const out = { exportedAt: new Date().toISOString(), note: 'DEMO DRAFT from the Drumwork station control page. Not live station data.', schedule: D.schedule, library: D.library, playlists: D.playlists, hosts: D.hosts, promos: D.promos, settings: D.settings };
+      const out = { exportedAt: new Date().toISOString(), note: 'DEMO DRAFT from the Drumwork station control page. Not live station data.', drafts: D };
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'drumwork-station-draft.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     });
     let armed = 0; const rb = $('#stReset');
     rb.addEventListener('click', () => {
       if (!armed) { armed = 1; rb.textContent = 'TAP AGAIN TO CONFIRM'; setTimeout(() => { armed = 0; rb.textContent = 'RESET ALL DEMO DATA'; }, 4000); return; }
-      ['schedule', 'library', 'playlists', 'hosts', 'promos', 'settings', 'cmdlog'].forEach((k) => LS.del(k)); location.reload();
+      Object.keys(D).concat(['cmdlog', 'engine', 'engstate']).forEach((k) => LS.del(k)); location.reload();
     });
     const tok = $('#tok'); try { tok.value = sessionStorage.getItem('dw_stream_token') || ''; } catch (e) {} tok.addEventListener('input', () => { try { sessionStorage.setItem('dw_stream_token', tok.value); } catch (e) {} });
     $('#connTest').addEventListener('click', async () => {
@@ -401,20 +334,33 @@
     });
   }
 
-  function renderAll() { renderConn(); renderSchedule(); renderLibrary(); renderHosts(); renderPromos(); renderStats(); renderSettings(); renderLog(); }
+  /* shared namespace for the extra modules (engine.js, pro-*.js) */
+  const hooks = {};
+  window.DWS = {
+    ST, EP, API_BASE, connected, $, $$, esc, clamp, uid, LS, toast, api, D, save, DAYS, DL, TYPES, fmtLen, parseLen, hhmm, t12, ic, hydrate, logCmd, renderLog,
+    command, publish, showTab, pollStatus, isSim, loadListeners, modules: [], ready: false,
+    get status() { return status; }, get statusErr() { return statusErr; },
+    setRange(r) { lrange = r; loadListeners(); }, get range() { return lrange; },
+    on(ev, f) { (hooks[ev] = hooks[ev] || []).push(f); }, emit(ev, a) { (hooks[ev] || []).forEach((f) => { try { f(a); } catch (e) { console.error(e); } }); },
+    renderConn, renderSchedule, renderAll, fillSelects, K
+  };
+  function renderAll() { renderConn(); renderSchedule(); renderStats(); renderSettings(); renderLog(); }
   function init() {
-    hydrate(document); renderDays(); wireSchedule(); wireLibrary(); wireHosts(); wirePromos(); wireSettings(); wireMonitor();
+    hydrate(document); renderDays(); wireSchedule(); wireSettings(); wireMonitor();
     $$('#side button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
     $('#cStart').addEventListener('click', () => command('START', 'start', '/control/start'));
     $('#cStop').addEventListener('click', () => command('STOP', 'stop', '/control/stop'));
     $('#cSkip').addEventListener('click', () => command('SKIP', 'skip', '/control/skip'));
     $$('[data-publish]').forEach((b) => b.addEventListener('click', () => publish(b.dataset.publish)));
+    DWS.ready = true; (DWS.modules || []).forEach((f) => { try { f(); } catch (e) { console.error(e); } });
     renderAll(); showTab((location.hash || '#onair').slice(1));
     window.addEventListener('hashchange', () => showTab((location.hash || '#onair').slice(1)));
     window.addEventListener('resize', onResize);
     const go = () => { onResize(); requestAnimationFrame(frame); };
     (document.fonts && document.fonts.load ? document.fonts.load('8px Silkscreen').catch(() => {}) : Promise.resolve()).then(go);
     if (connected) { pollStatus(); syncFromStation(); loadListeners(); setInterval(pollStatus, 10000); }
+    else { pollStatus(); loadListeners(); }
+    window.addEventListener('dw-theme', () => { maskCache.clear(); lcd.bg = null; lcd.mq = null; drawChart(); });
     window.__dwStream = { D, get status() { return status; } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

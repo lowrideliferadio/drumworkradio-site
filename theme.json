@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Blue Dungeon",
+  "preset": "blue-dungeon",
+  "colors": {
+    "bg": "#040a16",
+    "panel": "#10233f",
+    "accent": "#35e0ff",
+    "lcd": "#35e0ff",
+    "text": "#bff3ff",
+    "glow": "#35e0ff"
+  },
+  "viz": {
+    "mode": "auto",
+    "low": "#1397b8",
+    "mid": "#35e0ff",
+    "high": "#9ff6ff"
+  },
+  "fonts": {
+    "display": "silkscreen",
+    "body": "vt323"
+  },
+  "fx": {
+    "glow": 1,
+    "bevel": 1,
+    "pixel": "auto",
+    "radius": 0,
+    "crt": false,
+    "crtStrength": 0.5,
+    "texture": "brick"
+  },
+  "text": {
+    "stationName": "Drumwork Radio",
+    "tagline": "Underground hip hop internet radio",
+    "headerText": "",
+    "footer": "© Drumwork Radio · Drumwork Music Group",
+    "socials": [
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/drumworkmusic/",
+        "handle": "@drumworkmusic"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@drumworkmusicgroup",
+        "handle": "@drumworkmusicgroup"
+      },
+      {
+        "label": "SoundCloud",
+        "url": "",
+        "handle": "TBD"
+      },
+      {
+        "label": "Submit a beat",
+        "url": "",
+        "handle": "TBD"
+      }
+    ]
+  },
+  "_about": "Drumwork Radio theme. Put this file in the repo root as theme.json to publish it."
+}
+

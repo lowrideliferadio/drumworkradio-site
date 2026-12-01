@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-dw-title-off>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Studio — Drumwork Radio site designer</title>
+<meta name="theme-color" content="#050c1a">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../stream/css/dash.css">
+<link rel="stylesheet" href="css/studio.css">
+<script src="../js/theme.js"></script>
+</head>
+<body class="dash studio">
+<div class="dungeon" aria-hidden="true"><div class="d-bricks"></div><div class="d-fog"></div><div class="d-torchlight l"></div><div class="d-torchlight r"></div><div class="d-vignette"></div></div>
+
+<header class="dtop">
+  <a href="../" aria-label="Back to the player"><img class="dlogo" src="../assets/kndrx-logo-white.png" alt="KNDRX" width="1004" height="275"></a>
+  <div class="dtitle"><b>STUDIO</b><span>SITE DESIGNER · DRUMWORK RADIO</span></div>
+  <span class="airpill" id="saveState" role="status"><i class="led" aria-hidden="true"></i><span id="saveText">LOADING</span></span>
+</header>
+
+<div class="demo-bar" id="secBar" role="note">
+  <b>OWNER PAGE · NOT SECURE YET.</b> There is <b>no login</b> on this page. Anyone who finds this address can open it, and nothing here is protected. <b>Saving only changes this browser.</b> The public site changes only when <b>theme.json</b> is published (see PUBLISH below). Never type a password or key on this page. Real sign-in arrives with the station server.
+</div>
+
+<div class="studio-tabs" role="tablist" aria-label="Studio view">
+  <button type="button" role="tab" id="tabEdit" aria-selected="true">EDIT</button>
+  <button type="button" role="tab" id="tabView" aria-selected="false">LIVE PREVIEW</button>
+</div>
+
+<div class="studio-shell" id="shell" data-pane="edit">
+  <main class="studio-edit" id="edit">
+
+    <section class="win" aria-label="Color schemes">
+      <header class="titlebar"><img class="tb-logo" src="../assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>COLOR SCHEMES</h2><span class="tb-grip" aria-hidden="true"></span></header>
+      <div class="win-body"><div id="presets" class="presets-grid" role="list"></div></div>
+    </section>
+
+    <section class="win" aria-label="Colors">
+      <header class="titlebar"><img class="tb-logo" src="../assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>CUSTOM COLORS</h2><span class="tb-grip" aria-hidden="true"></span></header>
+      <div class="win-body">
+        <div id="colors" class="colors-grid"></div>
+        <p class="sub">VISUALIZER COLORS</p>
+        <div class="seg" id="vizMode" role="group" aria-label="Visualizer color mode"><button type="button" class="chip" data-v="auto">FOLLOW LCD</button><button type="button" class="chip" data-v="custom">CUSTOM</button></div>
+        <div id="vizColors" class="colors-grid"></div>
+      </div>
+    </section>
+
+    <section class="win" aria-label="Fonts">
+      <header class="titlebar"><img class="tb-logo" src="../assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>FONTS</h2><span class="tb-grip" aria-hidden="true"></span></header>
+      <div class="win-body">
+        <p class="sub">PIXEL DISPLAY FONT <span class="hint">titles, buttons, LCD</span></p>
+        <div id="fontsDisplay" class="fonts-grid" role="radiogroup" aria-label="Display font"></div>
+        <p class="sub">BODY FONT <span class="hint">readouts and text</span></p>
+        <div id="fontsBody" class="fonts-grid" role="radiogroup" aria-label="Body font"></div>
+        <div class="font-preview" id="fontPreview" aria-label="Font preview"><b class="fp-d">DRUMWORK RADIO</b><span class="fp-b">Underground hip hop internet radio. 0123456789 — now playing: Owner Track 01</span></div>
+        <p class="fine">All fonts are self-hosted, open license (SIL OFL). Only the fonts a page actually uses are downloaded.</p>
+      </div>
+    </section>
+
+    <section class="win" aria-label="Effects">
+      <header class="titlebar"><img class="tb-logo" src="../assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>EFFECTS &amp; SHAPE</h2><span class="tb-grip" aria-hidden="true"></span></header>
+      <div class="win-body form" id="fx">
+        <label>GLOW STRENGTH <output id="oGlow"></output><input id="fGlow" type="range" min="0" max="2" step="0.05"></label>
+        <label>BEVEL / SHADING DEPTH <output id="oBevel"></output><input id="fBevel" type="range" min="0" max="2" step="0.05"></label>
+        <div class="grp"><span class="sub">PIXELATION</span><div class="seg" id="fPixel" role="group" aria-label="Pixelation"><button type="button" class="chip" data-v="auto">AUTO</button><button type="button" class="chip" data-v="1">1 FINE</button><button type="button" class="chip" data-v="2">2</button><button type="button" class="chip" data-v="3">3</button><button type="button" class="chip" data-v="4">4 CHUNKY</button></div></div>
+        <label>CORNERS <output id="oRadius"></output><input id="fRadius" type="range" min="0" max="16" step="1"></label>
+        <div class="grp"><span class="sub">BACKGROUND TEXTURE</span><div class="seg" id="fTex" role="group" aria-label="Background texture"><button type="button" class="chip" data-v="brick">BRICK</button><button type="button" class="chip" data-v="grid">GRID</button><button type="button" class="chip" data-v="dots">DOTS</button><button type="button" class="chip" data-v="none">NONE</button></div></div>
+        <div class="grp"><span class="sub">SCANLINES / CRT</span><div class="seg" id="fCrt" role="group" aria-label="CRT effect"><button type="button" class="chip" data-v="off">OFF</button><button type="button" class="chip" data-v="on">ON</button></div></div>
+        <label>CRT STRENGTH <output id="oCrt"></output><input id="fCrtS" type="range" min="0" max="1" step="0.05"></label>
+      </div>
+    </section>
+
+    <section class="win" aria-label="Site text">
+      <header class="titlebar"><img class="tb-logo" src="../assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>SITE TEXT</h2><span class="tb-grip" aria-hidden="true"></span></header>
+      <div class="win-body form">
+        <label>STATION NAME <small>(header, LCD, page title)</small><input id="tName" type="text" maxlength="80" autocomplete="off"></label>
+        <label>TAGLINE <input id="tTag" type="text" maxlength="80" autocomplete="off"></label>
+        <label>HEADER NOTE <small>(optional banner under the header; leave empty to hide)</small><input id="tHead" type="text" maxlength="240" autocomplete="off"></label>
+        <label>FOOTER TEXT <input id="tFoot" type="text" maxlength="240" autocomplete="off"></label>
+        <p class="sub">SOCIAL LINKS <span class="hint">leave a link empty to show “coming soon”</span></p>
+        <div id="socials" class="soc-rows"></div>
+        <div class="rowbtn"><button type="button" class="chip" id="socAdd">+ ADD LINK</button></div>
+      </div>
+    </section>
+
+    <section class="win" aria-label="Save, export and publish" id="savePanel">
+      <header class="titlebar"><img class="tb-logo" src="../assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>SAVE · EXPORT · PUBLISH</h2><span class="tb-grip" aria-hidden="true"></span></header>
+      <div class="win-body">
+        <p class="sub">1 · SAVE <span class="hint">this browser only</span></p>
+        <div class="rowbtn"><button type="button" class="chip" id="bSave">SAVE ON THIS DEVICE</button><button type="button" class="chip danger" id="bReset">RESET TO DEFAULT</button><button type="button" class="chip" id="bPub">USE PUBLISHED</button></div>
+        <p class="fine" id="saveNote"></p>
+        <p class="sub">2 · EXPORT / IMPORT <span class="hint">theme.json</span></p>
+        <div class="rowbtn"><button type="button" class="chip" id="bExport">EXPORT theme.json</button><button type="button" class="chip" id="bCopy">COPY JSON</button><label class="chip filechip" for="fImport">IMPORT theme.json<input id="fImport" type="file" accept="application/json,.json" hidden></label></div>
+        <p class="sub">3 · PUBLISH <span class="badge demo" id="pubBadge">NOT PUBLISHED</span></p>
+        <div class="pubbox" id="pubBox">
+          <p id="pubStatus" class="pub-status"></p>
+          <button type="button" class="kb kbpub" id="bPublish" disabled><span class="lbl">PUBLISH TO SITE</span></button>
+          <ol class="steps" id="pubSteps">
+            <li>Press <b>EXPORT theme.json</b> above. A file named <b>theme.json</b> is saved to your phone or computer.</li>
+            <li>Open <a href="https://github.com/lowrideliferadio/drumworkradio-site" target="_blank" rel="noopener noreferrer">the site’s GitHub page</a> and sign in.</li>
+            <li>Tap <b>Add file → Upload files</b>, choose your <b>theme.json</b> (it replaces the old one), then tap <b>Commit changes</b>.</li>
+            <li>Wait about a minute, then refresh the site. Everyone sees the new look.</li>
+          </ol>
+          <p class="fine">Until a station server (API) is connected, this page cannot publish for you. When <b>API_BASE</b> is set in <b>stream/config.js</b>, the button above sends the theme to the server in one tap.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="studio-view" id="view" aria-label="Live preview">
+    <div class="pv-bar">
+      <div class="seg" id="pvPage" role="group" aria-label="Preview page"><button type="button" class="chip" data-v="player">PLAYER</button><button type="button" class="chip" data-v="stream">STATION</button></div>
+      <div class="seg" id="pvSize" role="group" aria-label="Preview width"><button type="button" class="chip" data-v="phone">PHONE</button><button type="button" class="chip" data-v="full">FULL</button></div>
+    </div>
+    <div class="pv-frame" id="pvFrame"><iframe id="pv" title="Live preview of the site" src="about:blank" loading="eager"></iframe></div>
+    <p class="fine pv-note">The preview is the real site, themed live as you change controls. Nothing is saved until you press SAVE.</p>
+  </aside>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="../stream/config.js"></script>
+<script src="js/studio.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-dw-title>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -16,6 +16,7 @@
 <link rel="preload" href="assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to player</a>
@@ -38,13 +39,16 @@
     <span class="torch" aria-hidden="true"></span>
   </div>
   <div class="subrow">
-    <span class="wm">DRUMWORK&nbsp;RADIO</span>
+    <span class="wm" data-t="stationName" data-t-upper>DRUMWORK RADIO</span>
     <span class="airpill" id="airPill" role="status"><i class="led" aria-hidden="true"></i><span id="airText">OFF AIR · DEMO</span></span>
   </div>
+  <p class="tagline" data-t="tagline">Underground hip hop internet radio</p>
+  <p class="hdr-note" data-t="headerText" data-t-hide-empty hidden></p>
   <nav aria-label="Sections">
     <a href="#main">Player</a>
     <a href="#conway">Conway</a>
     <a href="#socials">Follow</a>
+    <a href="studio/" title="Owner page: edit how the site looks">Studio</a>
   </nav>
 </header>
 
@@ -225,7 +229,8 @@
 
 <footer class="foot">
   <img src="assets/kndrx-pixel-mini.png" width="78" height="21" alt="KNDRX" class="px">
-  <span>© Drumwork Radio · Drumwork Music Group</span>
+  <span data-t="footer">© Drumwork Radio · Drumwork Music Group</span>
+  <span class="owner-links"><a href="studio/">Studio</a> · <a href="stream/">Station control</a> <small>(owner pages, demo)</small></span>
   <span class="et">
     <small>Player by</small>
     <img src="assets/et_head_static_64.png" alt="">

@@ -7,6 +7,10 @@
   const C = window.DW || {};
   const D = window.DW_DATA || {};
   const ST = window.DW_STATION || {};
+  /* Theme colours (js/theme.js). K = LCD colour family, V = visualizer family; both return CSS colour strings. */
+  const TH = window.DW_THEME;
+  const K = (n, a) => TH.c(n, 'lcd', a), V = (n, a) => TH.c(n, 'viz', a), KR = (n, f) => TH.rgb(n, f || 'lcd');
+  const DF = () => { const f = TH.displayFont(); return f.px + 'px "' + f.family + '"'; };
   /* Live mode: only when stream/config.js has a STREAM_URL AND STATION_IS_LIVE === true.
      Otherwise the player keeps playing the owner tracks (OFF AIR · DEMO). */
   const LIVE_READY = !!(ST.STATION_IS_LIVE && ST.STREAM_URL);
@@ -316,9 +320,9 @@
     for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > 120; d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = on ? 255 : 0; }
     x.putImageData(id, 0, 0); m = { c, w, h }; maskCache.set(key, m); if (maskCache.size > 300) maskCache.clear(); return m;
   }
-  function txt(ctx, text, x, y, color, font) { const m = textMask(text, font || '8px Silkscreen', color || 'rgb(53,224,255)'); ctx.drawImage(m.c, Math.round(x), Math.round(y)); return m.w; }
+  function txt(ctx, text, x, y, color, font) { const m = textMask(text, font || DF(), color || K('cy')); ctx.drawImage(m.c, Math.round(x), Math.round(y)); return m.w; }
   function fitCanvas(canvas, wrap, h) {
-    const cw = wrap.clientWidth || 300, scale = cw >= 500 ? 3 : 2, W = Math.max(60, Math.floor(cw / scale));
+    const cw = wrap.clientWidth || 300, scale = TH.scaleFor(cw), W = Math.max(60, Math.floor(cw / scale));
     if (canvas.width !== W || canvas.height !== h) { canvas.width = W; canvas.height = h; }
     canvas.style.width = W * scale + 'px'; canvas.style.height = h * scale + 'px';
     const sc = wrap.querySelector('.lcd-scan'); if (sc) sc.style.setProperty('--s', scale);
@@ -333,6 +337,14 @@
     x.putImageData(id, 0, 0); return c;
   }
   const logoImg = new Image(); logoImg.src = 'assets/kndrx-pixel-cyan.png';
+  let logoTint = null, logoVer = -1;
+  function tintedLogo() {   // the pixel logo recoloured to the LCD colour
+    const lg = logoImg; if (!(lg.complete && lg.naturalWidth)) return null;
+    if (logoTint && logoVer === TH.version_()) return logoTint;
+    const c = document.createElement('canvas'); c.width = lg.naturalWidth; c.height = lg.naturalHeight; const x = c.getContext('2d');
+    x.drawImage(lg, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = K('cy'); x.fillRect(0, 0, c.width, c.height);
+    logoTint = c; logoVer = TH.version_(); return c;
+  }
 
   /* spectrum bin mapping: log-spaced bars 40 Hz–16 kHz */
   function specBars(n, out) {
@@ -358,8 +370,8 @@
     const s = segs(x, y, 11, 21, 3), on = ch == null ? '' : SEG[ch];
     for (const k in s) {
       const r = s[k], lit = on.indexOf(k) >= 0;
-      ctx.fillStyle = lit ? '#1fb6d8' : 'rgba(53,224,255,.08)'; ctx.fillRect(r[0], r[1], r[2], r[3]);
-      if (lit) { ctx.fillStyle = '#9ff6ff'; if (r[2] > r[3]) ctx.fillRect(r[0], r[1], r[2], 1); else ctx.fillRect(r[0], r[1], 1, r[3]); ctx.fillStyle = '#0d6f8f'; if (r[2] > r[3]) ctx.fillRect(r[0], r[1] + r[3] - 1, r[2], 1); else ctx.fillRect(r[0] + r[2] - 1, r[1], 1, r[3]); }
+      ctx.fillStyle = lit ? K('mid') : K('cy', .08); ctx.fillRect(r[0], r[1], r[2], r[3]);
+      if (lit) { ctx.fillStyle = K('hi'); if (r[2] > r[3]) ctx.fillRect(r[0], r[1], r[2], 1); else ctx.fillRect(r[0], r[1], 1, r[3]); ctx.fillStyle = K('d2'); if (r[2] > r[3]) ctx.fillRect(r[0], r[1] + r[3] - 1, r[2], 1); else ctx.fillRect(r[0] + r[2] - 1, r[1], 1, r[3]); }
     }
   }
   function elapsed() {
@@ -368,7 +380,7 @@
   }
   function drawLCD(now) {
     const { W, H } = lcd, ctx = lcdCtx; ctx.imageSmoothingEnabled = false;
-    if (!lcd.bg || lcd.bg.width !== W) lcd.bg = makeBg(W, H, [3, 30, 42], [2, 12, 20], 6);
+    if (!lcd.bg || lcd.bg.width !== W) lcd.bg = makeBg(W, H, KR('bg1'), KR('bg2'), 6);
     ctx.drawImage(lcd.bg, 0, 0);
     const info = nowInfo(), playing = S.playing && !audio.paused, pu = AN.pulse;
     // time
@@ -377,24 +389,24 @@
     let x = 5; const y = 4;
     drawDigit(ctx, ds[0], x, y); drawDigit(ctx, ds[1], x + 14, y);
     const colon = playing ? (Math.floor(now / 500) % 2 === 0) : true;
-    ctx.fillStyle = colon ? '#9ff6ff' : 'rgba(53,224,255,.1)'; ctx.fillRect(x + 28, y + 6, 3, 3); ctx.fillRect(x + 28, y + 13, 3, 3);
+    ctx.fillStyle = colon ? K('hi') : K('cy', .1); ctx.fillRect(x + 28, y + 6, 3, 3); ctx.fillRect(x + 28, y + 13, 3, 3);
     drawDigit(ctx, ds[2], x + 34, y); drawDigit(ctx, ds[3], x + 48, y);
     // info column
     const ix = 71;
-    txt(ctx, 'DRUMWORK RADIO', ix, y - 1, 'rgb(159,246,255)');
+    txt(ctx, TH.text('stationName').toUpperCase().slice(0, 22), ix, y - 1, K('hi'));
     const kb = info.kbps ? Math.round(info.kbps) + ' KBPS' : '--- KBPS', kh = info.khz ? (info.khz % 1 ? info.khz.toFixed(1) : info.khz) + ' KHZ' : '-- KHZ';
-    txt(ctx, kb + ' ' + kh, ix, y + 8, 'rgb(31,182,216)');
+    txt(ctx, kb + ' ' + kh, ix, y + 8, K('mid'));
     const stereo = info.ch === 2;
     flag(ctx, 'STEREO', ix, y + 17, stereo); flag(ctx, 'MONO', ix + 40, y + 17, !stereo);
     const live = isLive(); flag(ctx, 'ON AIR', ix + 76, y + 17, live, live ? 'rgb(255,80,80)' : null, true);
     // transport glyph
     drawGlyph(ctx, playing ? 'play' : (S.wantPlay && !S.error ? 'pause' : (elapsed() > 0.5 ? 'pause' : 'stop')), W - 10, y);
     // marquee strip
-    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(3, 29, W - 6, 11); ctx.fillStyle = 'rgba(53,224,255,.18)'; ctx.fillRect(3, 29, W - 6, 1); ctx.fillRect(3, 39, W - 6, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(3, 29, W - 6, 11); ctx.fillStyle = K('cy', .18); ctx.fillRect(3, 29, W - 6, 1); ctx.fillRect(3, 39, W - 6, 1);
     let line = S.error ? S.error : (info.title + (info.artist ? ' - ' + info.artist : '')).toUpperCase() + '  ***  ' + (S.source === 'stream' ? (isLive() ? 'ON AIR - LIVE' : 'OFF-SITE TEST STREAM') : 'OFF AIR - DEMO ROTATION') + '  ***  ';
     if (S.buffering && playing) line = 'BUFFERING...  ' + line;
     if (S.heldForVideo) line = 'VIDEO PLAYING - RADIO HELD  ***  ' + line;
-    if (!lcd.marquee || lcd.marquee.line !== line) lcd.marquee = { line, m: textMask(line, '8px Silkscreen', 'rgb(191,248,255)') };
+    if (!lcd.marquee || lcd.marquee.line !== line) lcd.marquee = { line, m: textMask(line, DF(), K('tx')) };
     const mw = lcd.marquee.m.w, area = W - 10;
     ctx.save(); ctx.beginPath(); ctx.rect(5, 29, area, 11); ctx.clip();
     if (mw <= area) ctx.drawImage(lcd.marquee.m.c, 5, 30);
@@ -404,9 +416,9 @@
     const ay = 45, ah = 39, n = Math.floor((W - 8) / 4), segH = 3, nseg = 12;
     if (lcd.bars.length !== n) { lcd.bars = new Array(n).fill(0); lcd.pk = new Array(n).fill(0); lcd.peaks = new Array(n).fill(0); }
     const raw = specBars(n, new Array(n));
-    const lg = logoImg;
-    if (lg.complete && lg.naturalWidth) {
-      ctx.globalAlpha = playing ? 0.1 : 0.42; ctx.drawImage(lg, Math.round((W - lg.naturalWidth) / 2), ay + Math.round((ah - lg.naturalHeight) / 2)); ctx.globalAlpha = 1;
+    const lg = tintedLogo();
+    if (lg) {
+      ctx.globalAlpha = playing ? 0.1 : 0.42; ctx.drawImage(lg, Math.round((W - lg.width) / 2), ay + Math.round((ah - lg.height) / 2)); ctx.globalAlpha = 1;
     }
     for (let i = 0; i < n; i++) {
       const v = raw[i]; lcd.bars[i] = v > lcd.bars[i] ? v : Math.max(v, lcd.bars[i] - 0.045);
@@ -415,23 +427,23 @@
       for (let s = 0; s < nseg; s++) {
         const sy = ay + ah - (s + 1) * segH + 0, on = s < lit;
         const f = s / (nseg - 1);
-        let col = f > 0.84 ? '#e8ffff' : f > 0.62 ? '#9ff6ff' : f > 0.3 ? '#35e0ff' : '#1397b8';
+        let col = f > 0.84 ? K('top') : f > 0.62 ? K('hi') : f > 0.3 ? K('cy') : K('d1');
         if (on) { ctx.fillStyle = col; ctx.fillRect(px, sy, 3, 2); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(px, sy, 3, 1); if (pu > 0.5 && s < 3) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(px, sy, 3, 2); } }
-        else { ctx.fillStyle = 'rgba(53,224,255,.07)'; ctx.fillRect(px, sy, 3, 2); }
+        else { ctx.fillStyle = K('cy', .07); ctx.fillRect(px, sy, 3, 2); }
       }
       const pk = Math.round(lcd.pk[i] * nseg) - 1;
       if (pk >= 0 && pk >= lit) { ctx.fillStyle = '#ffffff'; ctx.fillRect(px, ay + ah - (pk + 1) * segH, 3, 2); }
     }
-    if (!playing && !S.error) { const t = (Math.floor(now / 600) % 2) ? '' : (S.wantPlay ? 'LOADING' : 'PRESS PLAY'); if (t) { const m = textMask(t, '8px Silkscreen', 'rgb(159,246,255)'); ctx.fillStyle = 'rgba(2,12,20,.7)'; ctx.fillRect(Math.round((W - m.w) / 2) - 3, ay + 14, m.w + 6, 11); ctx.drawImage(m.c, Math.round((W - m.w) / 2), ay + 15); } }
+    if (!playing && !S.error) { const t = (Math.floor(now / 600) % 2) ? '' : (S.wantPlay ? 'LOADING' : 'PRESS PLAY'); if (t) { const m = textMask(t, DF(), K('hi')); ctx.fillStyle = K('bg2', .7); ctx.fillRect(Math.round((W - m.w) / 2) - 3, ay + 14, m.w + 6, 11); ctx.drawImage(m.c, Math.round((W - m.w) / 2), ay + 15); } }
   }
   function flag(ctx, label, x, y, lit, color, led) {
-    const m = textMask(label, '8px Silkscreen', lit ? (color || 'rgb(159,246,255)') : 'rgb(30,80,100)');
+    const m = textMask(label, DF(), lit ? (color || K('hi')) : K('dim'));
     if (led) { ctx.fillStyle = lit ? 'rgb(255,60,60)' : 'rgba(255,60,60,.14)'; ctx.fillRect(x - 5, y + 1, 3, 3); if (lit) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x - 5, y + 1, 1, 1); } }
     ctx.drawImage(m.c, x, y - 1);
   }
   function drawGlyph(ctx, name, x, y) {
     const g = { play: ['#..', '##.', '###', '##.', '#..'], pause: ['#.#', '#.#', '#.#', '#.#', '#.#'], stop: ['###', '###', '###', '###', '###'] }[name];
-    ctx.fillStyle = '#9ff6ff'; g.forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === '#') ctx.fillRect(x + i, y + j + 1, 1, 1); });
+    ctx.fillStyle = K('hi'); g.forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === '#') ctx.fillRect(x + i, y + j + 1, 1, 1); });
   }
 
   /* ───────────────────────── visualizer (panel 2) ───────────────────────── */
@@ -445,15 +457,15 @@
   }
   function drawVZ(now, dt) {
     const { W, H } = vz, ctx = vzCtx; ctx.imageSmoothingEnabled = false; vz.t += dt;
-    if (!vz.bg || vz.bg.width !== W || vz.bg.height !== H) vz.bg = makeBg(W, H, [4, 28, 44], [2, 9, 18], 6);
+    if (!vz.bg || vz.bg.width !== W || vz.bg.height !== H) vz.bg = makeBg(W, H, KR('vb1', 'viz'), KR('vb2', 'viz'), 6);
     ctx.drawImage(vz.bg, 0, 0);
     const pu = AN.pulse, playing = AN.active;
     // pixel grid dots backdrop
-    ctx.fillStyle = 'rgba(53,224,255,' + (0.07 + pu * 0.1) + ')'; for (let y = 6; y < H; y += 8) for (let x = 4; x < W; x += 8) ctx.fillRect(x, y, 1, 1);
+    ctx.fillStyle = V('cy', (0.07 + pu * 0.1)); for (let y = 6; y < H; y += 8) for (let x = 4; x < W; x += 8) ctx.fillRect(x, y, 1, 1);
     const m = vz.mode;
     if (m === 'bars') vzBars(ctx, W, H, pu); else if (m === 'scope') vzScope(ctx, W, H, pu);
     else if (m === 'ring') vzRing(ctx, W, H, pu, dt); else if (m === 'tunnel') vzTunnel(ctx, W, H, pu, dt); else vzGrid(ctx, W, H, pu);
-    if (!playing) { const t = Math.floor(now / 600) % 2 ? '' : (S.wantPlay ? 'LOADING' : 'PRESS PLAY'); if (t) { const mk = textMask(t, '8px Silkscreen', 'rgb(159,246,255)'); ctx.fillStyle = 'rgba(2,12,20,.75)'; ctx.fillRect(Math.round((W - mk.w) / 2) - 3, Math.round(H / 2) - 5, mk.w + 6, 11); ctx.drawImage(mk.c, Math.round((W - mk.w) / 2), Math.round(H / 2) - 4); } }
+    if (!playing) { const t = Math.floor(now / 600) % 2 ? '' : (S.wantPlay ? 'LOADING' : 'PRESS PLAY'); if (t) { const mk = textMask(t, DF(), V('hi')); ctx.fillStyle = V('bg2', .75); ctx.fillRect(Math.round((W - mk.w) / 2) - 3, Math.round(H / 2) - 5, mk.w + 6, 11); ctx.drawImage(mk.c, Math.round((W - mk.w) / 2), Math.round(H / 2) - 4); } }
   }
   function vzBars(ctx, W, H, pu) {
     const n = Math.floor(W / 5), base = Math.round(H * 0.62), up = base - 10, dn = H - base - 3;
@@ -462,40 +474,40 @@
       const v = raw[i]; vz.bars[i] = v > vz.bars[i] ? v : Math.max(v, vz.bars[i] - 0.05);
       const h = Math.round(Math.min(1, vz.bars[i] * 1.15) * up), x = 1 + i * 5;
       for (let y = 0; y < h; y += 2) {
-        const f = y / up; ctx.fillStyle = f > .8 ? '#e8ffff' : f > .55 ? '#9ff6ff' : f > .25 ? '#35e0ff' : '#1397b8';
+        const f = y / up; ctx.fillStyle = f > .8 ? V('top') : f > .55 ? V('hi') : f > .25 ? V('cy') : V('d1');
         ctx.fillRect(x, base - y - 2, 4, 2); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(x, base - y - 2, 4, 1);
       }
       if (h) { ctx.fillStyle = '#fff'; ctx.fillRect(x, base - h - 3, 4, 1); }
       const rh = Math.min(dn, Math.round(h * 0.45));      // dithered floor reflection
-      for (let y = 0; y < rh; y++) for (let xx = 0; xx < 4; xx++) if (((x + xx + y) & 1) === 0 && y / rh < BAYER[((y & 3) * 4 + (xx & 3))] + 0.55) { ctx.fillStyle = 'rgba(53,224,255,' + (0.45 * (1 - y / rh)) + ')'; ctx.fillRect(x + xx, base + 2 + y, 1, 1); }
+      for (let y = 0; y < rh; y++) for (let xx = 0; xx < 4; xx++) if (((x + xx + y) & 1) === 0 && y / rh < BAYER[((y & 3) * 4 + (xx & 3))] + 0.55) { ctx.fillStyle = V('cy', (0.45 * (1 - y / rh))); ctx.fillRect(x + xx, base + 2 + y, 1, 1); }
     }
-    px(ctx, 0, base + 1, W, 1, 'rgba(159,246,255,' + (0.25 + pu * 0.5) + ')');
+    px(ctx, 0, base + 1, W, 1, V('hi', (0.25 + pu * 0.5)));
   }
   function vzScope(ctx, W, H, pu) {
     const t = AN.time, mid = H / 2, amp = (H / 2 - 4) * (1 + pu * 0.35);
-    px(ctx, 0, mid, W, 1, 'rgba(53,224,255,.18)');
+    px(ctx, 0, mid, W, 1, V('cy', .18));
     const ys = new Array(W);
     for (let x = 0; x < W; x++) { const a = Math.floor(x / W * 1000), b = Math.floor((x + 1) / W * 1000); let s = 0, c = 0; for (let k = a; k <= b; k++) { s += t[k] - 128; c++; } ys[x] = Math.round(mid + (s / c) / 128 * amp * 1.5); }
     vz.hist.unshift(ys); vz.hist = vz.hist.slice(0, 4);
-    const cols = ['rgba(255,255,255,1)', 'rgba(53,224,255,.55)', 'rgba(53,224,255,.28)', 'rgba(53,224,255,.12)'];
+    const cols = ['rgba(255,255,255,1)', V('cy', .55), V('cy', .28), V('cy', .12)];
     for (let h = vz.hist.length - 1; h >= 0; h--) {
-      const a = vz.hist[h]; ctx.fillStyle = h === 0 ? (pu > 0.5 ? '#ffffff' : '#9ff6ff') : cols[h];
-      for (let x = 0; x < W; x++) { const y0 = a[x], y1 = x ? a[x - 1] : y0, top = Math.min(y0, y1), len = Math.abs(y0 - y1) + 1; ctx.fillRect(x, clamp(top, 0, H - 1), 1, len); if (h === 0) { ctx.fillStyle = 'rgba(53,224,255,.45)'; ctx.fillRect(x, clamp(top + 1, 0, H - 1), 1, len); ctx.fillStyle = pu > 0.5 ? '#ffffff' : '#9ff6ff'; ctx.fillRect(x, clamp(top, 0, H - 1), 1, Math.min(len, 2)); } }
+      const a = vz.hist[h]; ctx.fillStyle = h === 0 ? (pu > 0.5 ? '#ffffff' : V('hi')) : cols[h];
+      for (let x = 0; x < W; x++) { const y0 = a[x], y1 = x ? a[x - 1] : y0, top = Math.min(y0, y1), len = Math.abs(y0 - y1) + 1; ctx.fillRect(x, clamp(top, 0, H - 1), 1, len); if (h === 0) { ctx.fillStyle = V('cy', .45); ctx.fillRect(x, clamp(top + 1, 0, H - 1), 1, len); ctx.fillStyle = pu > 0.5 ? '#ffffff' : V('hi'); ctx.fillRect(x, clamp(top, 0, H - 1), 1, Math.min(len, 2)); } }
     }
   }
   function vzRing(ctx, W, H, pu, dt) {
     const cx = Math.round(W / 2), cy = Math.round(H / 2), R = Math.min(H / 2 - 3, 30), r0 = 9 + AN.bass * 9 + pu * 5;
     if (AN.pulse > 0.98) vz.rings.push({ r: r0, a: 1 });
     vz.rings.forEach((o) => { o.r += dt * 70; o.a -= dt * 1.4; }); vz.rings = vz.rings.filter((o) => o.a > 0 && o.r < W);
-    vz.rings.forEach((o) => pixCircle(ctx, cx, cy, o.r, 'rgba(159,246,255,' + o.a.toFixed(2) + ')', 1));
+    vz.rings.forEach((o) => pixCircle(ctx, cx, cy, o.r, V('hi', o.a.toFixed(2)), 1));
     const n = 56, sp = specBars(n, new Array(n)); vz.rot += dt * 0.25;
     for (let i = 0; i < n; i++) {
       const a = i / n * 6.2832 + vz.rot, len = 2 + sp[i] * (R - r0 + 6), c = Math.cos(a), s = Math.sin(a);
-      for (let d = 0; d < len; d++) { const f = d / (len + 1); ctx.fillStyle = f > 0.8 ? '#e8ffff' : f > 0.45 ? '#9ff6ff' : '#35e0ff'; ctx.fillRect(Math.round(cx + c * (r0 + 2 + d)), Math.round(cy + s * (r0 + 2 + d)), 2, 2); }
+      for (let d = 0; d < len; d++) { const f = d / (len + 1); ctx.fillStyle = f > 0.8 ? V('top') : f > 0.45 ? V('hi') : V('cy'); ctx.fillRect(Math.round(cx + c * (r0 + 2 + d)), Math.round(cy + s * (r0 + 2 + d)), 2, 2); }
     }
-    pixCircle(ctx, cx, cy, r0, pu > 0.4 ? '#ffffff' : '#9ff6ff', 1); pixCircle(ctx, cx, cy, r0 - 1, 'rgba(53,224,255,.6)', 1);
+    pixCircle(ctx, cx, cy, r0, pu > 0.4 ? '#ffffff' : V('hi'), 1); pixCircle(ctx, cx, cy, r0 - 1, V('cy', .6), 1);
     const cr = Math.round(r0 * 0.55 + pu * 4);
-    for (let y = -cr; y <= cr; y++) for (let x = -cr; x <= cr; x++) if (x * x + y * y <= cr * cr && (x + y + 64) % 2 === 0 && Math.sqrt(x * x + y * y) / cr < BAYER[((y & 3) * 4 + (x & 3) + 16) % 16] + 0.35 + pu * 0.4) { ctx.fillStyle = pu > 0.4 ? '#e8ffff' : 'rgba(53,224,255,.8)'; ctx.fillRect(cx + x, cy + y, 1, 1); }
+    for (let y = -cr; y <= cr; y++) for (let x = -cr; x <= cr; x++) if (x * x + y * y <= cr * cr && (x + y + 64) % 2 === 0 && Math.sqrt(x * x + y * y) / cr < BAYER[((y & 3) * 4 + (x & 3) + 16) % 16] + 0.35 + pu * 0.4) { ctx.fillStyle = pu > 0.4 ? V('top') : V('cy', .8); ctx.fillRect(cx + x, cy + y, 1, 1); }
   }
   function vzTunnel(ctx, W, H, pu, dt) {
     vz.z = (vz.z + dt * (AN.active ? 0.12 + AN.bass * 0.9 + pu * 0.9 : 0.03)) % 1;
@@ -503,13 +515,13 @@
     for (let k = K - 1; k >= 0; k--) {
       const t = ((k / K) + vz.z) % 1, s = t * t * 1.15, w = s * W, h = s * H;
       if (w < 3) continue; const x = Math.round(cx - w / 2 + (W / 2 - cx) * s * 0.0), y = Math.round(cy - h / 2), th = t > 0.7 ? 2 : 1;
-      const a = 0.2 + t * 0.8, col = pu > 0.6 && t > 0.3 ? 'rgba(255,255,255,' + a + ')' : (t > 0.6 ? 'rgba(159,246,255,' + a + ')' : 'rgba(53,224,255,' + a + ')');
+      const a = 0.2 + t * 0.8, col = pu > 0.6 && t > 0.3 ? 'rgba(255,255,255,' + a + ')' : (t > 0.6 ? V('hi', a) : V('cy', a));
       ctx.fillStyle = col; const rw = Math.round(w), rh = Math.round(h);
       ctx.fillRect(x, y, rw, th); ctx.fillRect(x, y + rh - th, rw, th); ctx.fillRect(x, y, th, rh); ctx.fillRect(x + rw - th, y, th, rh);
       // brick ticks on the walls
-      ctx.fillStyle = 'rgba(30,110,170,' + a * 0.6 + ')'; for (let q = 0; q < rw; q += 8) { ctx.fillRect(x + q, y + th, 1, 2); ctx.fillRect(x + q + 4, y + rh - th - 2, 1, 2); }
+      ctx.fillStyle = V('bl', a * 0.6); for (let q = 0; q < rw; q += 8) { ctx.fillRect(x + q, y + th, 1, 2); ctx.fillRect(x + q + 4, y + rh - th - 2, 1, 2); }
     }
-    for (let c = 0; c < 4; c++) { const ex = c % 2 ? W : 0, ey = c < 2 ? 0 : H; for (let d = 6; d < 60; d += 4) { const f = d / 60; ctx.fillStyle = 'rgba(53,224,255,' + (0.1 + f * 0.25) + ')'; ctx.fillRect(Math.round(cx + (ex - cx) * f), Math.round(cy + (ey - cy) * f), 1, 1); } }
+    for (let c = 0; c < 4; c++) { const ex = c % 2 ? W : 0, ey = c < 2 ? 0 : H; for (let d = 6; d < 60; d += 4) { const f = d / 60; ctx.fillStyle = V('cy', (0.1 + f * 0.25)); ctx.fillRect(Math.round(cx + (ex - cx) * f), Math.round(cy + (ey - cy) * f), 1, 1); } }
     if (pu > 0.1) { ctx.fillStyle = 'rgba(255,255,255,' + (pu * 0.18) + ')'; ctx.fillRect(0, 0, W, H); }
   }
   function vzGrid(ctx, W, H, pu) {
@@ -521,7 +533,7 @@
       let rp = 0; vz.rings.forEach((o) => { const dd = Math.abs(d * (gw / 2) - o.r); if (dd < 2.2) rp += o.a * (1 - dd / 2.2); });
       f += rp * 0.8 + AN.bass * 0.22 * (1 - d) + pu * 0.15;
       if (f <= BAYER[(gy & 3) * 4 + (gx & 3)]) continue;
-      ctx.fillStyle = f > 1.15 ? '#ffffff' : f > 0.85 ? '#bff8ff' : f > 0.55 ? '#35e0ff' : f > 0.3 ? '#1397b8' : '#0d4a66';
+      ctx.fillStyle = f > 1.15 ? '#ffffff' : f > 0.85 ? V('tx') : f > 0.55 ? V('cy') : f > 0.3 ? V('d1') : V('d3');
       ctx.fillRect(gx * B, gy * B, B - 1, B - 1);
     }
   }
@@ -628,35 +640,35 @@
   const curveCanvas = $('#eqCurve'), curveCtx = curveCanvas.getContext('2d'); let curveBg = null;
   function drawCurve() {
     const W = curveCanvas.width, H = curveCanvas.height, ctx = curveCtx; ctx.imageSmoothingEnabled = false;
-    if (!curveBg || curveBg.width !== W) curveBg = makeBg(W, H, [3, 26, 38], [2, 12, 20], 5);
+    if (!curveBg || curveBg.width !== W) curveBg = makeBg(W, H, KR('cb1'), KR('bg2'), 5);
     ctx.drawImage(curveBg, 0, 0);
     const y12 = (db) => Math.round(H / 2 - clamp(db, -14, 14) / 14 * (H / 2 - 2));
-    [-12, -6, 6, 12].forEach((d) => { ctx.fillStyle = 'rgba(53,224,255,.12)'; for (let x = 0; x < W; x += 3) ctx.fillRect(x, y12(d), 1, 1); });
-    ctx.fillStyle = 'rgba(159,246,255,.35)'; for (let x = 0; x < W; x += 2) ctx.fillRect(x, y12(0), 1, 1);
-    [100, 1000, 10000].forEach((f) => { const x = Math.round(Math.log(f / 20) / Math.log(1000) * (W - 1)); ctx.fillStyle = 'rgba(53,224,255,.12)'; for (let y = 0; y < H; y += 3) ctx.fillRect(x, y, 1, 1); });
+    [-12, -6, 6, 12].forEach((d) => { ctx.fillStyle = K('cy', .12); for (let x = 0; x < W; x += 3) ctx.fillRect(x, y12(d), 1, 1); });
+    ctx.fillStyle = K('hi', .35); for (let x = 0; x < W; x += 2) ctx.fillRect(x, y12(0), 1, 1);
+    [100, 1000, 10000].forEach((f) => { const x = Math.round(Math.log(f / 20) / Math.log(1000) * (W - 1)); ctx.fillStyle = K('cy', .12); for (let y = 0; y < H; y += 3) ctx.fillRect(x, y, 1, 1); });
     if (AN.active) { // live spectrum behind the curve
       const sr = G ? G.ctx.sampleRate : 44100, binHz = sr / 1024;
-      for (let x = 0; x < W; x++) { const f = 20 * Math.pow(1000, x / (W - 1)), k = Math.min(511, Math.round(f / binHz)), v = AN.freq[k] / 255, h = Math.round(v * (H - 2)); ctx.fillStyle = 'rgba(53,224,255,.2)'; ctx.fillRect(x, H - h, 1, h); }
+      for (let x = 0; x < W; x++) { const f = 20 * Math.pow(1000, x / (W - 1)), k = Math.min(511, Math.round(f / binHz)), v = AN.freq[k] / 255, h = Math.round(v * (H - 2)); ctx.fillStyle = K('cy', .2); ctx.fillRect(x, H - h, 1, h); }
     }
     const zero = y12(0); let prev = null;
     for (let x = 0; x < W; x++) {
       const k = x / (W - 1) * (resp.length - 1), a = Math.floor(k), b = Math.min(resp.length - 1, a + 1), v = resp[a] + (resp[b] - resp[a]) * (k - a), y = y12(v);
       const lo = Math.min(y, zero), hi = Math.max(y, zero);
-      if (eq.on) { ctx.fillStyle = 'rgba(53,224,255,.38)'; for (let yy = lo; yy <= hi; yy++) if (((x + yy) & 1) === 0) ctx.fillRect(x, yy, 1, 1); }
+      if (eq.on) { ctx.fillStyle = K('cy', .38); for (let yy = lo; yy <= hi; yy++) if (((x + yy) & 1) === 0) ctx.fillRect(x, yy, 1, 1); }
       const t = prev == null ? y : Math.min(y, prev), len = prev == null ? 1 : Math.abs(y - prev) + 1;
-      ctx.fillStyle = eq.on ? '#9ff6ff' : '#547089'; ctx.fillRect(x, t, 1, len); if (eq.on) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, t, 1, 1); }
+      ctx.fillStyle = eq.on ? K('hi') : K('off'); ctx.fillRect(x, t, 1, len); if (eq.on) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, t, 1, 1); }
       prev = y;
     }
-    txt(ctx, eq.on ? '+12' : 'OFF', 2, 1, 'rgb(60,140,170)'); txt(ctx, '-12', 2, H - 8, 'rgb(60,140,170)');
+    txt(ctx, eq.on ? '+12' : 'OFF', 2, 1, K('ax')); txt(ctx, '-12', 2, H - 8, K('ax'));
   }
-  function fitCurve() { const w = curveCanvas.parentElement.clientWidth - 10, sc = w >= 500 ? 3 : 2, W = Math.max(60, Math.floor(w / sc)), H = 30; if (curveCanvas.width !== W) { curveCanvas.width = W; curveCanvas.height = H; } curveCanvas.style.width = W * sc + 'px'; curveCanvas.style.height = H * sc + 'px'; }
+  function fitCurve() { const w = curveCanvas.parentElement.clientWidth - 10, sc = TH.scaleFor(w), W = Math.max(60, Math.floor(w / sc)), H = 30; if (curveCanvas.width !== W) { curveCanvas.width = W; curveCanvas.height = H; } curveCanvas.style.width = W * sc + 'px'; curveCanvas.style.height = H * sc + 'px'; }
 
   /* ───────────────────────── video deck ───────────────────────── */
   let yt = null, vIdx = 0, vReady = false;
   const VIDEOS = (C.videos || []).slice();
   function renderVideoList() {
     const ul = $('#vList');
-    if (!VIDEOS.length) { ul.innerHTML = '<li style="padding:8px;color:#6f94b8">Showing the channel’s uploads playlist.</li>'; $('#vTitle').textContent = 'DRUMWORK MUSIC GROUP · UPLOADS'; return; }
+    if (!VIDEOS.length) { ul.innerHTML = '<li style="padding:8px;color:var(--steel)">Showing the channel’s uploads playlist.</li>'; $('#vTitle').textContent = 'DRUMWORK MUSIC GROUP · UPLOADS'; return; }
     ul.innerHTML = VIDEOS.map((v, i) => '<li><button type="button" data-i="' + i + '"><i>' + String(i + 1).padStart(2, '0') + '</i><span>' + esc(v.title) + '</span></button></li>').join('');
     ul.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) playVideo(+b.dataset.i); });
     markVideo();
@@ -724,7 +736,7 @@
 
   /* ───────────────────────── schedule + socials ───────────────────────── */
   function renderStatic() {
-    $('#socialLinks').innerHTML = (C.socials || []).map((s) => s.url
+    $('#socialLinks').innerHTML = ((TH.get().text.socials) || C.socials || []).map((s) => s.url
       ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.label) + '<small>' + esc(s.handle) + '</small></a>'
       : '<a aria-disabled="true" tabindex="-1">' + esc(s.label) + '<small>coming soon</small></a>').join('');
   }
@@ -782,13 +794,23 @@
     const b = fitCanvas(vzCanvas, $('#vzWrap'), vz.H); vz.W = b.W; vz.bg = null;
     fitCurve(); sliders.forEach((s) => s.paint());
   }
+  /* theme changed (Studio preview, saved theme, imported file): drop caches that hold old colours / fonts and relayout */
+  let themeT = 0;
+  function onTheme() {
+    clearTimeout(themeT);
+    themeT = setTimeout(() => {
+      const load = document.fonts && document.fonts.load ? document.fonts.load(DF()).catch(() => {}) : Promise.resolve();
+      load.then(() => { maskCache.clear(); lcd.bg = null; vz.bg = null; curveBg = null; lcd.marquee = null; renderStatic(); onResize(); });
+    }, 30);
+  }
+  window.addEventListener('dw-theme', onTheme);
   function init() {
     hydrateIcons(document); renderStatic(); renderPresets(); renderJP(); buildEQ(); wire(); setVizMode(vz.mode); initYouTube();
     if (LIVE_READY) { S.source = 'stream'; S.presetId = 'P1'; audio.preload = 'none'; }
     else if (TRACKS.length) { audio.src = TRACKS[0].src; S.idx = 0; audio.preload = 'metadata'; }
     renderMeta(); updateBanner();
     const go = () => { onResize(); requestAnimationFrame(frame); };
-    const fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('8px Silkscreen'), document.fonts.load('16px VT323')]).catch(() => {}) : Promise.resolve();
+    const fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load(DF()), document.fonts.load('16px ' + (getComputedStyle(document.documentElement).getPropertyValue('--mono').split(',')[0] || 'VT323'))]).catch(() => {}) : Promise.resolve();
     fontsReady.then(go);
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => onResize()); ro.observe($('#lcdWrap').parentElement); ro.observe($('#vzWrap').parentElement); }
     window.addEventListener('resize', onResize); window.addEventListener('orientationchange', () => setTimeout(onResize, 200));

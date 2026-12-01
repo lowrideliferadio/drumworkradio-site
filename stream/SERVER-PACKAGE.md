@@ -1,0 +1,57 @@
+# SERVER-PACKAGE — plan for a deployable Drumwork station server
+
+**This is a PLAN only.** Nothing described here exists, nothing was installed, no server or account was created, and no one's server was touched. It is the checklist to build against when the friend creates his own Oracle Cloud account and a free VM. Every size below is an **estimate** to verify on the real machine.
+
+The goal: a bundle that makes `stream/` real — `API_BASE` set, the demo engine off, the same screens driving a real stream.
+
+## 1. The pieces
+| Component | Job | Why this one | Est. RAM | Notes |
+|---|---|---|---|---|
+| **Icecast 2** | Public stream mounts `/stream` (MP3 128k) and optional `/stream.aac`; hidden `/live` mount for DJs; `status-json.xsl` | Standard, tiny | 20–50 MB | Source password in env, not in repo |
+| **Liquidsoap** | AutoDJ: reads the queue, crossfades, loudness, ducks under live/host audio, safety fallback, harbor for live | What Lowride uses; scriptable | 150–350 MB | The heaviest always-on process. Keep scripts small |
+| **Control API** (Python FastAPI or Flask + SQLite) | Implements `API-CONTRACT.md`: status, queue, library, clocks, rules, hosts, Boss, health | One small process, no external DB | 60–120 MB | SQLite file for library/queue/events/history |
+| **Picker** (inside the API) | The real version of `engine.js`: clocks → dayparts → pools, separation, caps, explicit window, T-10 show queueing | Mirror the demo's logic, then tune | – | Feeds Liquidsoap through its telnet/request interface |
+| **Hosts service** | AI voice breaks (persona + rules → script → TTS → audio request) | Optional, can start disabled | 150 MB (light TTS) to 1–2 GB (heavy local TTS) | **Don't run heavy TTS on a 1 GB box.** Render elsewhere or use a cloud voice with a key held server-side |
+| **Boss** | The LLM manager: chat + allowlisted actions | A thin API client | ~30 MB | Cheap/free LLM tiers with fallbacks; keys in env; real `User-Agent` header (some CDNs 403 empty ones) |
+| **Caddy** | HTTPS (Let's Encrypt) for `stream.drumworkradio.com`, reverse-proxy to Icecast + API | Automatic certs | 20–40 MB | CORS and cookie settings live here or in the API |
+| **Watchdog** (systemd timer, 30 s) | Checks Icecast/Liquidsoap/API; restarts only what's safe (never Icecast by itself) | Matches the HEALTH page | ~0 | Writes its last runs where `/health/full` can read them |
+| **Backup** (systemd timer, nightly) | Config, SQLite, personas, schedule, library index (not audio); keep last 14 | Matches HEALTH › Backup | ~0 | Off-box copy later |
+| **Weekly loader** (timer 00:03 + 04:05 re-check) | Flips which weekday's ad set is enabled | Matches BOSS › Weekly ad set | ~0 | |
+| **GeoIP** (optional) | Country/city for listener stats | Only if you want the map | small | Not built in the page yet |
+
+## 2. How much machine
+- **Oracle Always Free AMD micro (1 OCPU, ~1 GB RAM)** — the precedent: Lowride runs its whole stack on one of these. It works but is tight: Icecast + Liquidsoap + API + Caddy ≈ 300–600 MB, so **add a 1–2 GB swap file**, keep hosts disabled or cloud-based, and expect restarts to be slow.
+- **Oracle Ampere A1 (up to 4 OCPU / 24 GB free)** — far roomier, but capacity is often unavailable in popular regions; sometimes you wait or retry. Prefer it if you can get it.
+- **Disk.** Always Free block storage is shared across instances (about 200 GB total; each boot volume uses ≥ ~47 GB). 128 kbps MP3 is ≈ 1 MB per minute, ≈ 60 MB per hour, so **500 tracks ≈ 2–3 GB**. A friend-sized library fits easily; large archives need extra storage elsewhere.
+- **Bandwidth.** 128 kbps × N listeners. 20 listeners ≈ 2.5 Mbps. Oracle's free egress allowance (about 10 TB/month) is far above that, but check the current terms.
+- **Cost.** $0 within Always Free limits. Oracle asks for a payment card at sign-up for identity; check current terms. Domain names cost money (not part of this plan). Idle Always Free instances can be reclaimed by Oracle if they sit nearly idle for a week, so a live stream (steady CPU) is the safe state. Verify the current policy.
+
+## 3. Install order (do each step, test, then the next)
+1. **Account + VM** (friend does this himself): Ubuntu 22.04/24.04, a reserved public IP, SSH key login only (no passwords), his own key. Open ports only for 22, 80, 443 and (if DJs connect directly) the Icecast source port.
+2. **Base hardening:** `unattended-upgrades`, `ufw`, a non-root sudo user, swap file on the micro shape.
+3. **Icecast 2** with its own source/admin/relay passwords generated on the box, stored in a root-only env file (never in git).
+4. **Caddy** + DNS for `stream.drumworkradio.com` (A record to the VM). Confirm HTTPS and that the stream URL answers.
+5. **Liquidsoap** with a tiny script: play a folder, crossfade, loudness, harbor `/live`, safety fallback. Listen to it on the real URL before adding anything else.
+6. **Control API** reading/writing SQLite; implement `/health`, `/status`, `/control/*`, then the record routes from `API-CONTRACT.md` one at a time. Put it behind Caddy with login (session cookie, rate limits, strict CORS to the control page origin).
+7. **Picker** (clocks, dayparts, rules, caps) writing the queue Liquidsoap pulls from. Port the logic from `stream/js/engine.js`.
+8. **Watchdog, backup, weekly-loader timers.** Wire `/health/full` to read them.
+9. **Boss** (LLM client with fallbacks) and its allowlist. Refuse unknown actions server-side.
+10. **Hosts** last (needs a voice engine decision).
+11. **Point the pages at it:** edit `stream/config.js` (`API_BASE`, `STREAM_URL`, `STATION_IS_LIVE:true`), commit, done. See `DOMAIN-READY.md`.
+
+## 4. Security must-haves (before anyone but the owner sees the control page)
+- Real login on the API; no secret in this repo or in `config.js`.
+- `Access-Control-Allow-Origin` = exact control-page origin, credentials on; never `*`.
+- Command routes are POST-only and need the session.
+- Source/admin passwords generated on the server, root-only env files, never pasted in chat or commits.
+- The Boss and hosts can't touch Icecast, Caddy or the API process.
+- Back up before the first real deploy; test restore once.
+
+## 5. What a "bundle" would contain (to be written later, not now)
+`install.sh` (idempotent, prints what it will do and asks first), `icecast.xml.template`, `radio.liq`, `api/` (the service), `systemd/*.service|*.timer`, `Caddyfile.template`, `env.example` (names only), `README` with the rollback for each step. Written and reviewed on a scratch VM or container before it ever touches the real one.
+
+## 6. Open questions for the owner/friend
+- Which VM shape can he actually get (micro vs A1)? That decides whether hosts run locally.
+- Hosts at launch, or music-only first? (Music-only is the safe start.)
+- Which LLM/voice services is he willing to hold keys for?
+- Where do the first tracks come from, and what are the rights to air them?
