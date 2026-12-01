@@ -31,12 +31,12 @@
     const t = document.createElement('div'); t.innerHTML = P.win('TRIGGERS', '<div class="rowbtn trig"><button class="chip" type="button" data-trig="break">HOST BREAK</button><button class="chip" type="button" data-trig="skit">SKIT</button><button class="chip" type="button" data-trig="promo">PROMO</button><button class="chip" type="button" data-trig="id">STATION ID</button><button class="chip" type="button" data-trig="jingle">SWEEPER</button></div><div class="rowbtn"><select id="trShow" aria-label="Show to queue"></select><button class="chip" type="button" id="trShowGo">QUEUE WHOLE SHOW</button></div><p class="fine">Each trigger puts one item at the front of the queue. The rules (separation, caps, explicit window) still apply when the station picks it. An empty pool says so instead of guessing.</p>');
     stack.insertBefore(t.firstChild, stack.children[1]);
     const cmd = (n, k, fb, b) => W.command(n, k, fb, b);
-    $$('[data-trig]').forEach((b) => b.addEventListener('click', () => cmd('TRIGGER ' + b.dataset.trig.toUpperCase(), 'trigger', '/control/trigger', { kind: b.dataset.trig })));
-    $('#trShowGo').addEventListener('click', () => { const id = $('#trShow').value; if (!id) return toast('Add a show on the SCHEDULE tab first.'); cmd('QUEUE SHOW', 'trigger', '/control/trigger', { kind: 'show', showId: id }); });
-    $('#qAddNext').addEventListener('click', () => $('#qAddSel').value && cmd('QUEUE ADD', 'queue-add', '/control/queue', { action: 'add', trackId: $('#qAddSel').value, position: 'next' }));
-    $('#qAddEnd').addEventListener('click', () => $('#qAddSel').value && cmd('QUEUE ADD', 'queue-add', '/control/queue', { action: 'add', trackId: $('#qAddSel').value, position: 'end' }));
-    $('#qFill').addEventListener('click', () => cmd('QUEUE REFILL', 'queue-fill', '/control/queue', { action: 'fill' }));
-    P.on($('#qList'), 'click', '[data-q]', (b) => { const id = b.dataset.id, a = b.dataset.q; if (a === 'rm') cmd('QUEUE REMOVE', 'queue-remove', '/control/queue', { action: 'remove', qid: id }); else cmd('QUEUE MOVE', 'queue-move', '/control/queue', { action: 'move', qid: id, delta: a === 'up' ? -1 : 1 }); });
+    $$('[data-trig]').forEach((b) => b.addEventListener('click', () => cmd('TRIGGER ' + b.dataset.trig.toUpperCase(), 'trigger', '(none)', { kind: b.dataset.trig })));
+    $('#trShowGo').addEventListener('click', () => { const id = $('#trShow').value; if (!id) return toast('Add a show on the SCHEDULE tab first.'); cmd('QUEUE SHOW', 'trigger', '(none)', { kind: 'show', showId: id }); });
+    $('#qAddNext').addEventListener('click', () => $('#qAddSel').value && cmd('QUEUE ADD', 'queue-add', '/queue', { action: 'add', trackId: $('#qAddSel').value, position: 'next' }));
+    $('#qAddEnd').addEventListener('click', () => $('#qAddSel').value && cmd('QUEUE ADD', 'queue-add', '/queue', { action: 'add', trackId: $('#qAddSel').value, position: 'end' }));
+    $('#qFill').addEventListener('click', () => cmd('QUEUE REFILL', 'queue-fill', '/queue', { action: 'fill' }));
+    P.on($('#qList'), 'click', '[data-q]', (b) => { const id = b.dataset.id, a = b.dataset.q; if (a === 'rm') cmd('QUEUE REMOVE', 'queue-remove', '/queue', { action: 'remove', qid: id }); else cmd('QUEUE MOVE', 'queue-move', '/queue', { action: 'move', qid: id, delta: a === 'up' ? -1 : 1 }); });
     const fillSel = () => { $('#qAddSel').innerHTML = D.library.filter((x) => x.on).map((x) => '<option value="' + esc(x.id) + '">' + esc(x.title) + (x.artist ? ' — ' + esc(x.artist) : '') + '</option>').join('') || '<option value="">(library is empty)</option>'; $('#trShow').innerHTML = D.schedule.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>').join('') || '<option value="">(no shows yet)</option>'; };
     const renderQ = () => {
       const s = P.cur(), L = $('#qList'); fillSel();
@@ -52,7 +52,7 @@
     let hist = [];
     async function loadHist() {
       if (sim()) hist = W.engine.state.plays.slice(-8).reverse().map((x) => { const it = D.library.find((l) => l.id === x.id); return { t: x.t, title: it ? it.title : x.id, artist: x.artist, type: x.type }; });
-      else { const d = await P.fetchJSON(W.EP.history || '/history'); hist = Array.isArray(d) ? d.slice(0, 8) : []; }
+      else { const d = window.DW_LRL.history(await P.fetchJSON((W.EP.history || '/history') + '?limit=8')); hist = Array.isArray(d) ? d.slice(0, 8) : []; }
       $('#histList').innerHTML = hist.length ? hist.map((h) => '<li><b>' + new Date(h.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</b> ' + esc(h.title) + (h.artist ? ' — ' + esc(h.artist) : '') + ' <i>' + esc(h.type || '') + '</i></li>').join('') : '<li>Nothing has played yet.</li>';
       $('#histNote').textContent = sim() ? 'SIM: plays the demo engine pretended to air (time is simulated).' : W.connected ? 'From the station’s play history.' : 'NOT CONNECTED — no history.';
     }
@@ -70,26 +70,26 @@
 
     /* ───────── HEALTH ───────── */
     const hv = P.view('health', 'Health and maintenance', '<div class="grid2 wide-first"><div class="stack" id="hLeft"></div><div class="stack" id="hRight"></div></div>');
-    $('#hLeft').innerHTML = P.win('SERVICES', '<div id="hSvc"></div><p class="fine" id="hSvcNote"></p>') + P.win('ALERTS', '<ul class="items" id="hAlerts"></ul>') + P.win('AUDIT TRAIL', '<ol class="log" id="hAudit"></ol><p class="fine">Who changed what and when. The real station keeps this on the server; here it is the demo engine’s own log.</p>');
+    $('#hLeft').innerHTML = P.win('SERVICES', '<div id="hSvc"></div><p class="fine" id="hSvcNote"></p>') + P.win('ALERTS', '<ul class="items" id="hAlerts"></ul>') + P.win('AUDIT TRAIL', '<ol class="log" id="hAudit"></ol><p class="fine">Who changed what and when. Connected: the station’s audit log. Demo: the demo engine’s own log.</p>');
     $('#hRight').innerHTML = P.win('SERVER', '<div id="hSrv"></div>') + P.win('WATCHDOG', '<div id="hWatch"></div>') + P.win('BACKUP', '<div id="hBak"></div><div class="rowbtn"><button class="chip" type="button" id="hBakRun">RUN BACKUP NOW</button></div><p class="fine" id="hBakNote"></p>') + P.win('SAFE ACTIONS', '<div class="rowbtn"><button class="chip" type="button" id="hRestartAuto">RESTART AUTODJ</button><button class="chip" type="button" id="hRestartIce">RESTART ICECAST</button></div><p class="fine">Restarting Icecast drops every listener for a few seconds, so it asks twice.</p>');
     const meter = (label, pct, txt) => '<div class="meter" role="img" aria-label="' + esc(label + ' ' + txt) + '"><b>' + esc(label) + '</b><i><u style="width:' + Math.max(2, Math.min(100, pct)) + '%"></u></i><span>' + esc(txt) + '</span></div>';
     const fmtT = (ms) => (ms ? new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—');
     let full = null;
     async function loadFull() {
       if (sim()) { const E = W.engine; full = { sim: true, services: W.status && W.status.health, server: E.server(), watchdog: E.state.watch, backup: E.backup(), alerts: E.state.alerts.filter((a) => !a.cleared), audit: E.state.audit }; }
-      else full = await P.fetchJSON(W.EP.healthFull || '/health/full');
+      else { const h = await P.fetchJSON(W.EP.opsHealth || '/ops/health'); full = h ? window.DW_LRL.healthFull(h, await P.fetchJSON(W.EP.audit || '/audit')) : null; }
       renderHealth();
     }
     function renderHealth() {
       const f = full, tag = f && f.sim ? '<span class="simtag">SIM</span>' : '';
-      if (!f) { ['hSvc', 'hSrv', 'hWatch', 'hBak'].forEach((id) => { $('#' + id).innerHTML = '<p class="empty-note">NOT CONNECTED — no live data. ' + (W.connected ? 'The station did not answer /health/full.' : 'Turn the demo engine on for a labeled simulation, or connect a station.') + '</p>'; }); $('#hAlerts').innerHTML = '<li class="empty">NOT CONNECTED</li>'; $('#hAudit').innerHTML = '<li>NOT CONNECTED</li>'; return; }
+      if (!f) { ['hSvc', 'hSrv', 'hWatch', 'hBak'].forEach((id) => { $('#' + id).innerHTML = '<p class="empty-note">NOT CONNECTED — no live data. ' + (W.connected ? 'The station did not answer /ops/health (sign in first).' : 'Turn the demo engine on for a labeled simulation, or connect a station.') + '</p>'; }); $('#hAlerts').innerHTML = '<li class="empty">NOT CONNECTED</li>'; $('#hAudit').innerHTML = '<li>NOT CONNECTED</li>';$('#hWatch').insertAdjacentHTML('afterbegin', '<p class="fine"><b>WATCHDOG AUTO-RESTART: ON</b> (owner decision, Dec 1 2026): on the real server it checks every 20 s and restarts Drum Work’s own services with backoff.</p>'); return; }
       const names = (W.engine && W.engine.services) || Object.keys(f.services || {}).map((k) => [k, k.toUpperCase()]);
       $('#hSvc').innerHTML = '<ul class="health">' + names.map(([k, n]) => { const s = (f.services || {})[k]; if (!s) return ''; const st = typeof s === 'object' ? s.s : s; return '<li class="' + (st === 'ok' ? 'ok' : st === 'idle' ? '' : 'bad') + '"><i class="led"></i><b>' + esc(n) + '</b><span>' + esc(String(st).toUpperCase()) + (s.ms ? ' · ' + s.ms + ' ms' : '') + (s.note ? ' · ' + esc(s.note) : '') + '</span></li>'; }).join('') + '</ul>';
       $('#hSvcNote').textContent = f.sim ? 'SIM: pings are made up by the demo engine.' : 'Reported by the station.';
       const sv = f.server || {};
-      $('#hSrv').innerHTML = tag + meter('CPU', sv.cpu, sv.cpu + '%') + meter('RAM', sv.ramUsedMb / sv.ramTotalMb * 100, sv.ramUsedMb + ' / ' + sv.ramTotalMb + ' MB') + meter('DISK', sv.diskUsedGb / sv.diskTotalGb * 100, sv.diskUsedGb + ' / ' + sv.diskTotalGb + ' GB') + '<p class="fine">load ' + esc(String(sv.load)) + ' · up ' + P.mmss(sv.uptimeSec || 0) + (f.sim ? ' · a simulated machine, not real hardware' : '') + '</p>';
+      $('#hSrv').innerHTML = tag + (sv.cpu != null ? meter('CPU', sv.cpu, sv.cpu + '%') : '') + (sv.ramTotalMb ? meter('RAM', sv.ramUsedMb / sv.ramTotalMb * 100, sv.ramUsedMb + ' / ' + sv.ramTotalMb + ' MB') : '') + (sv.diskTotalGb ? meter('DISK', sv.diskUsedGb / sv.diskTotalGb * 100, sv.diskUsedGb + ' / ' + sv.diskTotalGb + ' GB') : '') + '<p class="fine">load ' + esc(String(sv.load)) + ' · up ' + P.mmss(sv.uptimeSec || 0) + (f.sim ? ' · a simulated machine, not real hardware' : '') + '</p>';
       const wd = f.watchdog || [];
-      $('#hWatch').innerHTML = tag + '<p class="fine">A timer on the server checks the chain every 30 s and restarts only what is safe. Here is what it last did:</p><ol class="log">' + (wd.length ? wd.slice(0, 6).map((w) => '<li><b>' + fmtT(w.t) + '</b> ' + esc(w.what) + '</li>').join('') : '<li>no checks yet — start the demo station</li>') + '</ol>';
+      $('#hWatch').innerHTML = tag + '<p class="fine">WATCHDOG AUTO-RESTART: ON (owner decision, Dec 1 2026). A timer on the server checks the chain every 20 s and restarts Drum Work’s own services by itself (Icecast, AutoDJ/Liquidsoap, the web proxy, the control API): softest fix first (reconnect, skip dead air), then a restart, with backoff (60 s, 2, 4, 8 min… max 15 min between restarts of one service). ' + (W.connected ? 'Its log stays on the server.' : '') + ' Here is what it last did:</p><ol class="log">' + (wd.length ? wd.slice(0, 6).map((w) => '<li><b>' + fmtT(w.t) + '</b> ' + esc(w.what) + '</li>').join('') : '<li>no checks yet — start the demo station</li>') + '</ol>';
       const b = f.backup || {};
       $('#hBak').innerHTML = tag + '<dl class="kv"><div><dt>LAST</dt><dd class="' + (b.last ? '' : 'empty') + '">' + (b.last ? new Date(b.last).toLocaleString() : 'never') + '</dd></div><div><dt>NEXT</dt><dd>' + (b.next ? new Date(b.next).toLocaleString() : '—') + '</dd></div><div><dt>SIZE</dt><dd>' + (b.sizeMb ? b.sizeMb + ' MB' : '—') + '</dd></div></dl>';
       $('#hBakNote').textContent = f.sim ? 'SIM: no file is written. The real job packs the config, schedule, host personas and library index (not the audio) and keeps the last 14.' : '';
@@ -97,10 +97,10 @@
       $('#hAlerts').innerHTML = al.length ? al.map((a) => '<li><span class="t"><b>' + esc(a.title) + '</b><span>' + esc(a.detail || '') + '</span><em>' + esc((a.sev || '').toUpperCase()) + ' · ' + fmtT(a.t) + '</em></span><span class="act"><button class="chip" type="button" data-ack="' + esc(a.id) + '">CLEAR</button></span></li>').join('') : '<li class="empty">No open alerts.</li>';
       $('#hAudit').innerHTML = (f.audit || []).length ? f.audit.slice(0, 14).map((a) => '<li><b>' + fmtT(a.t) + '</b> ' + esc(a.who) + ': ' + esc(a.what) + ' — ' + esc(a.result) + '</li>').join('') : '<li>nothing yet</li>';
     }
-    P.on(hv, 'click', '[data-ack]', (b) => { if (sim()) { W.engine.ack(b.dataset.ack, 'by owner'); loadFull(); } else W.command('CLEAR ALERT', 'alert-ack', '/health/ack', { id: b.dataset.ack }).then(loadFull); });
-    $('#hBakRun').addEventListener('click', async () => { if (sim()) { W.engine.state.backupLast = new Date().toISOString(); W.engine.audit('owner', 'backup run', 'simulated'); toast('SIM: backup “ran” — no file was written.'); loadFull(); } else { await W.command('BACKUP NOW', 'backup', '/control/backup', {}); loadFull(); } });
-    $('#hRestartAuto').addEventListener('click', () => W.command('RESTART AUTODJ', 'restart-autodj', '/control/restart-autodj', {}));
-    const ri = $('#hRestartIce'); P.arm(ri, 'CONFIRM: DROP LISTENERS', () => W.command('RESTART ICECAST', 'restart-icecast', '/control/restart-icecast', { confirm: true }));
+    P.on(hv, 'click', '[data-ack]', (b) => { if (sim()) { W.engine.ack(b.dataset.ack, 'by owner'); loadFull(); } else W.command('CLEAR ALERT', 'alert-ack', '(none)', { id: b.dataset.ack }).then(loadFull); });
+    $('#hBakRun').addEventListener('click', async () => { if (sim()) { W.engine.state.backupLast = new Date().toISOString(); W.engine.audit('owner', 'backup run', 'simulated'); toast('SIM: backup “ran” — no file was written.'); loadFull(); } else { await W.command('BACKUP NOW', 'backup', '(none)', {}); loadFull(); } });
+    $('#hRestartAuto').addEventListener('click', () => W.command('RESTART AUTODJ', 'restart-autodj', '/ops/restart_autodj', {}));
+    const ri = $('#hRestartIce'); P.arm(ri, 'CONFIRM: DROP LISTENERS', () => W.command('RESTART ICECAST', 'restart-icecast', '/ops/restart_icecast', { confirm: true }));
     W.on('tab', (tb) => { if (tb === 'health') loadFull(); });
     setInterval(() => { if (!$('#v-health').hidden) loadFull(); }, 3000);
 

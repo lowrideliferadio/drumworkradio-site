@@ -1,108 +1,65 @@
-# Station API — what the control page expects (v2)
+# Station API — what the control page expects (v3: Lowride route names)
 
-For whoever builds the real station server. The control page (`stream/index.html`) already speaks this. **Nothing here exists yet, and the contract has never been tested against a real server** — it was only exercised against a mock in a browser test. Expect to adjust field names on first contact. Anything marked *(demo-only)* is simulated by `stream/js/engine.js` and has no real counterpart until this API exists.
+For whoever builds the Drum Work station server. **The control page now speaks the Lowride station API ("etb-api") route names exactly**, read from the Lowride server source on Dec 1, 2026 (FastAPI `app.py`, the manager service and the AI-host service). DW's earlier invented routes (`/status`, `/control/*`, `/health/full`, `/boss/*`) are gone. A server built from the Lowride package (see `SERVER-PACKAGE.md`) answers these routes; nothing here has been tested against a real Drum Work server yet, only against mocks in a browser test.
 
-All URLs come from `stream/config.js` (`API_BASE`, `ENDPOINTS`). JSON in, JSON out. Times are ISO‑8601 (UTC `Z` or offset) or `HH:MM` in `America/Chicago`. Day index `0..6` = Mon..Sun.
+`API_BASE` in `stream/config.js` is the API root **including `/api`**, e.g. `https://stream.example.com/api`. Every path below is written as the server sees it (`/api/...`); the page sends `API_BASE + path-after-/api`.
 
 ## Rules
 - **HTTPS only.** The page is on https, so browsers block plain http.
-- **Login required on every route** except the public listen stream. Cookie session (`AUTH:'cookie'`, CORS `Access-Control-Allow-Credentials: true`, `Access-Control-Allow-Origin` = exactly the control page's origin, never `*`) or `Authorization: Bearer` (`AUTH:'bearer'`).
-- Passwords are checked on the server. **No password, token or key in `stream/config.js`** or anywhere in this repo. Server-side env files only.
-- Commands are `POST`. Never run a command from a GET or a plain link.
-- Rate-limit logins and commands. Log every command with who/when (feeds `/health/full` → `audit`).
-- Respond `4xx` with `{ "error": "message" }`. The page shows `HTTP <code>` and logs it as FAILED.
+- **Sign-in required** on every owner route. Cookie session (`AUTH:'cookie'`; CORS `Access-Control-Allow-Credentials: true`, `Access-Control-Allow-Origin` = exactly the control page's origin, never `*`) or `Authorization: Bearer` (`AUTH:'bearer'`, token pasted in Settings, kept for the tab only).
+- Every request carries **`X-ETB: 1`** (Lowride's CSRF check on writes). A **401** opens the sign-in dialog.
+- No password, token or key in `stream/config.js` or anywhere in this repo. Server-side env files only, generated fresh on the new server (never reuse Lowride's).
+- Commands are `POST`/`PUT`/`DELETE`, never a GET or a plain link. `/api/ops/*` refuses without `{confirm:true}` (428).
+- Errors: `4xx/5xx` with `{ "detail": "message" }` (FastAPI). The page logs `HTTP <code>` as FAILED.
 
-## Demo engine vs real API
-`API_BASE` empty → **DEMO ENGINE** (simulation in the browser, every number labeled SIM, never red ON AIR). `API_BASE` set → the engine is switched off and the page makes the calls below. The page never mixes the two.
+## Demo vs real
+`API_BASE` empty → **DEMO** (demo engine + `stream/lr/mock.js`, every number labeled SIM/DEMO, never a red ON AIR, nothing leaves the browser). `API_BASE` set → the demo is off and the page calls the routes below. The page never mixes the two.
 
-## Read routes
-| Method | Path | Notes |
+## DW buttons → Lowride routes (`stream/js/lrl-routes.js`)
+| DW button | Route sent | Body |
 |---|---|---|
-| GET | `/health` | `200` if the API is up |
-| GET | `/status` | live status (below), polled every 10 s |
-| GET | `/health/full` | services, server, watchdog, backup, alerts, audit (below) |
-| GET | `/listeners?range=today\|7d\|30d` | listener stats (below) |
-| GET | `/history` | `[ { t, title, artist, type } ]` newest first |
-| GET | `/theme` | optional: the published theme.json (same schema the Studio exports) |
+| START (on air) · KILL: RESTORE | `POST /api/kill` | `{stage:"restore", reason}` |
+| STOP · KILL: OFF AIR | `POST /api/kill` | `{stage:"off", reason}` |
+| KILL: CUT LIVE | `POST /api/kill` | `{stage:"safe", reason}` (live + mic cut, AutoDJ stays on air) |
+| SKIP · SKIP BAD TRACK · on-air card SKIP TRACK | `POST /api/skip` | – |
+| RECONNECT SOURCE | `POST /api/ops/reconnect` | `{confirm:true}` |
+| RESTART AUTODJ | `POST /api/ops/restart_autodj` | `{confirm:true}` (safety loop on first, then Liquidsoap restarts) |
+| RESTART ICECAST (armed confirm) | `POST /api/ops/restart_icecast` | `{confirm:true}` |
+| SAFETY LOOP on/off | `POST /api/ops/safety_on` · `/api/ops/safety_off` | `{confirm:true}` |
+| MODE (normal/safe/max) | `POST /api/ops/rebuffer` | `{confirm:true, level}` |
+| AUTOFIX | `POST /api/ops/autofix` | `{confirm:true}` |
+| QUEUE ADD next / end | `POST /api/queue` | `{track_id, position: 0 \| null}` |
+| QUEUE REMOVE | `DELETE /api/queue/{qid}` | – |
+| QUEUE ▲▼ | `PUT /api/queue/order` | `{order:[qid…]}` |
+| PUBLISH rules | `PUT /api/rules` | `{artist_min, title_min, album_min}` |
+| PUBLISH settings | `PUT /api/settings/station` | `{value:{name, tz}}` |
+| Boss chat (DW panel) | `POST /api/manager/chat` | `{message}` → `{reply}` |
+| TRIGGER break/skit/…, QUEUE REFILL, GO LIVE/HAND BACK (DW live panel), BACKUP NOW, CLEAR ALERT, Boss quick actions, PUBLISH schedule/library/hosts/promos/… | **not sent** — no Lowride route; the page says why. Use the ported screens (AI host ON AIR, GO LIVE in ON AIR STUDIO, MANAGER chat) instead. Drafts stay in the browser. |
 
-## Draft/record routes (`GET` loads, `PUT` replaces the whole thing; `2xx` = success)
-| Path | Body | Record shape |
-|---|---|---|
-| `/schedule` | array | `{ id, name, days:[0..6], start:"HH:MM", end:"HH:MM", host:hostId\|"", list:playlistId\|"", t10:bool, cut:bool }` — `t10`: queue the show 10 min ahead; `cut`: cut the playing track at show start |
-| `/library` | array | `{ id, title, artist, type:"Music\|Jingle\|Promo\|Station ID\|Commercial\|Skit\|Interview\|SFX\|News", folder, len:sec, tags:[str], explicit:bool, on:bool }` |
-| `/folders` | array | `{ id, name, type, capDay:int(0=no cap), capShare:0..1, on:bool }` — folder-level per-day play cap |
-| `/playlists` | array | `{ id, name, items:[trackId] }` |
-| `/clocks` | array | `{ id, name, pool:"clean\|night", slots:["Music","Music","Jingle","Commercial","Station ID","Skit","Promo","Host break"] }` |
-| `/dayparts` | array | `{ id, name, days:[…], start:"HH:MM", end:"HH:MM" (or "24:00"), clock:clockId }` |
-| `/rules` | object | `{ sepArtist, sepTitle, sepAlbum (min), capArtist24, capTitle24, maxNonMusicRun, songsBetween, explicitStart:"HH:MM", explicitEnd:"HH:MM", t10, cutOnStart, targetLufs, tpDb }` |
-| `/events` | array | `{ id, name, at:"MM" or "show-start -7", days, kind, pool:folderName, on }` |
-| `/hosts` | array | `{ id, name, role, persona, rules, voiceEngine:"local\|cloud", voice, brain, explicit:bool, on }` |
-| `/cohost` | object | `{ enabled, afterSilenceSec, mode:"manual\|auto", bed:bool, bedLevel:0..1 }` |
-| `/plans` | array | `{ id, showId, segs:[{ kind:"Show intro\|Music block\|Host break\|Commercial\|Interview\|Skit\|Show outro", min }] }` |
-| `/promos` | array | `{ id, name, kind, pool, sponsor, every, len, day:"shared"\|0..6, on }` |
-| `/weekly` | object | `{ lock:0..6\|null, autoSwitch, switchAt:"HH:MM", recheckAt:"HH:MM" }` |
-| `/liveCfg` | object | `{ allowed, duckDown, duckUp, hold(ms), handback, djHost, djPort, djMount, djUser }` — **never the source password** |
-| `/boss` | object | `{ advanced, name, persona, auto:bool, allow:{queue_fill,restart_hosts,adjust_separation,recheck_status,clear_stale_alerts,retry_render,refresh_metadata:bool} }` |
-| `/settings` | object | `{ name, tag, tz, br, xf, lufs, duck, live }` |
+## Core station routes (Lowride `etb-api`)
+| Route | Reply / notes |
+|---|---|
+| `GET /api/health` | `{ok, liquidsoap, icecast, mode, live_connected, listeners, peak_today, mounts, air, load, time}` — the TEST CONNECTION button |
+| `GET /api/nowplaying` (public) | `{station, on_air, mode:"normal\|safe\|off", source, live, now:{title, artist, album, type, duration, art, elapsed}, listeners, peak_today, peak_all_time, streams:{mp3, aac, hls}, show}` — polled every 10 s, mapped to the header and LIVE CONTROL |
+| `GET /api/air/upcoming` | `{now, upcoming:[{qid, track_id, title, artist, type, duration, source, source_label, role:"next\|queued"}], forecast:[… + eta], liq_ok, mode, live}` — UP NEXT |
+| `GET /api/history?limit=&kind=track` | `[{ts (epoch s), kind, title, artist, type, duration, listeners, source, detail}]` |
+| `GET /api/listeners?hours=24\|168\|720` (public) | `{current, peak_today, peak_all_time, samples:[{ts, listeners}]}` |
+| `GET /api/ops/health` | `{buffer, encoder_kbps, mounts, liquidsoap, log, live_ice, mix:{live, cohost}, listeners, system:{load, cpus, mem:{total_mb, used_mb}, uptime_s}, icecast_ok, liquidsoap_ok, time}` — HEALTH |
+| `GET /api/audit` | `[{ts, actor, action, detail}]` (last 200) |
+| `GET /api/kill` | air-chain state |
+| `GET /api/queue` | `[{id, pos, source, note, track_id, title, artist, type, duration}]` |
+| `GET /api/schedule` (public) | `{shows, current, tz}`; edit with `POST /api/shows`, `PATCH/DELETE /api/shows/{sid}` |
+| `GET/POST /api/playblocks`, `PUT /api/playblocks/{bid}` | hour clocks |
+| `GET/PUT /api/rules` | separation `{artist_min:60, title_min:180, album_min:30, type_exempt:[…]}` |
+| `GET/POST /api/events` | `{name, kind:"hourly", minute, days, at, type:"id", track_id}` |
+| `GET /api/settings`, `PUT /api/settings/{station\|requests\|theme}` | `{value}` |
+| `GET/POST /api/playlists`, `/api/playlists/{pid}…` | playlists |
+| `GET /api/requestable?q=` (public), `POST /api/requests` (public, rate-limited), `GET /api/requests` | listener requests (server only; no screen yet) |
+| `POST /api/remote/playnow` `{track_id \| qid}` | play now |
+| `WS /ws`, `WS /ws/admin` | live pushes (the ported screens poll instead; not needed) |
+| `GET /api/public/map`, `/api/public/videos`, `/api/public/site` | public website feeds |
 
-Records marked `"ex": true` are demo samples; the server may ignore that field. Audio itself is **not** uploaded by this page: use `POST /library/upload` (multipart) from the server's own tooling when it exists *(not in the page yet — see PARITY.md)*.
-
-## Command routes (all `POST`, body JSON, `2xx` = ok)
-| Path | Body | Does |
-|---|---|---|
-| `/control/start` · `/control/stop` | – | go on / off air |
-| `/control/skip` | `{ bad?:true }` | skip current track (`bad` also flags it) |
-| `/control/queue` | `{ action:"add", trackId, position:"next\|end" }` · `{ action:"remove", qid }` · `{ action:"move", qid, delta:±1 }` · `{ action:"fill" }` | queue edits; `fill` = refill from the clock |
-| `/control/trigger` | `{ kind:"break\|skit\|promo\|id\|jingle\|show", showId? }` | put one item (or a whole show) next. Rules still apply; reply `409 { error }` if the pool is empty |
-| `/control/mode` | `{ mode:"normal\|safe\|max" }` | rotation mode |
-| `/control/live` | `{ action:"go\|handback" }` | live-DJ mode on/off (the DJ's audio arrives on the Icecast `/live` mount, not through this API) |
-| `/control/killswitch` | `{ level:"cut-live\|off-air\|restore" }` | emergency levels |
-| `/control/safety-loop` | `{ on:bool }` | play a safe loop when the source drops |
-| `/control/autofix` | – | run the Boss's allowlisted repairs |
-| `/control/reconnect` | – | re-connect the source |
-| `/control/restart-autodj` | – | restart Liquidsoap (queue should survive) |
-| `/control/restart-icecast` | `{ confirm:true }` | drops all listeners; **refuse without `confirm`** |
-| `/control/backup` | – | run a backup now |
-| `/health/ack` | `{ id }` | clear an alert |
-| `/boss/chat` | `{ message }` → `{ reply, proposals?:[…] }` | Boss conversation (real LLM chain lives on the server; keys never reach the page) |
-| `/boss/action` | `{ action, value? }` → `{ ok, message }` | run one allowlisted action (`restart_hosts`, `queue_fill`, `sepA`, `sepT`, `backup`, …). **Must refuse anything not on the allowlist, and must never restart Icecast/Caddy/the API itself** |
-
-## `/status`
-```json
-{
-  "onAir": true, "source": "autodj|live|safety", "mode": "normal", "killSwitch": "off|offair",
-  "nowPlaying": { "id": "t12", "title": "…", "artist": "…", "type": "Music", "elapsed": 83, "length": 259 },
-  "next": { "title": "…", "artist": "…", "type": "Music" },
-  "queue": [ { "qid": "q1", "id": "t13", "title": "…", "artist": "…", "type": "Music", "len": 201, "why": "slot 5 · Daytime · daypart: Daytime" } ],
-  "liveDj": { "connected": false, "name": "" }, "safetyLoop": false,
-  "health": { "icecast": { "s": "ok", "ms": 12 }, "autodj": { "s": "ok" }, "api": "ok", "live": { "s": "idle" }, "hosts": { "s": "warn", "note": "slow" } },
-  "clock": { "name": "Daytime", "why": "daypart: Daytime" },
-  "nextShow": { "name": "5 O'Clock Rush", "inMin": 104 }
-}
-```
-Health values: a string or `{ s, ms?, note? }` where `s` is `ok | idle | warn | down`. Only `ok` shows a green light. Missing = "—". `queue[].qid` is required for the ▲▼✕ buttons to appear.
-
-## `/health/full`
-```json
-{
-  "services": { "icecast": { "s": "ok", "ms": 12 }, "autodj": {…}, "api": {…}, "live": {…}, "hosts": {…}, "manager": {…}, "watchdog": {…}, "backup": {…}, "weekly": {…}, "tls": {…} },
-  "server": { "cpu": 18, "ramUsedMb": 512, "ramTotalMb": 2048, "diskUsedGb": 14.2, "diskTotalGb": 45, "load": 0.3, "uptimeSec": 86400 },
-  "watchdog": [ { "t": 1764600000000, "what": "checked icecast, autodj, api · all ok" } ],
-  "backup": { "last": "ISO|null", "next": "ISO", "sizeMb": 38 },
-  "alerts": [ { "id": "a1", "sev": "warn|crit|info", "title": "…", "detail": "…", "t": 1764600000000 } ],
-  "audit": [ { "t": 1764600000000, "who": "owner|boss|watchdog", "what": "…", "result": "ok" } ]
-}
-```
-`t` in the arrays is epoch milliseconds.
-
-## `/listeners`
-```json
-{ "now": 0, "peak24h": 0, "countries": 0, "today": 0, "history": [ { "t": "2026-12-01T10:00:00-06:00", "n": 0 } ] }
-```
-Shown exactly as given. The world map, regions, top cities and session length use `/api/listeners/geo` below.
-
-## `/theme` (optional)
-The Studio's `theme.json` (schema `version:1`: `colors`, `viz`, `fonts`, `fx`, `text`). If you want one-click publishing from the Studio, `PUT /theme` with that body and write it to the site's `theme.json`. Until then publishing is the manual repo step described in the Studio's PUBLISH panel.
+AutoDJ internals the server must keep (`/api/internal/next|track|live` are Liquidsoap-only, never called by the page): pick order queue → due event → countdown → playblock slot → music fallback; separation stamped at pick, relaxed album → artist → title; explicit filter 19:00–06:00 America/Chicago.
 
 ## Public site hookup
 In `stream/config.js` set `STREAM_URL` (public mp3), optionally `STATUS_URL` (Icecast `status-json.xsl`), then `STATION_IS_LIVE: true`. Otherwise the public site keeps playing the owner tracks.
@@ -110,21 +67,21 @@ In `stream/config.js` set `STREAM_URL` (public mp3), optionally `STATUS_URL` (Ic
 
 ---
 
-# Control-room routes (ported Lowride front end)
+# Routes the ported control-room screens call (`stream/lr/*`)
 
 The screens ported from the Lowride control room (`stream/lr/*`) keep **Lowride's own route names**, so a Lowride-compatible server can drive both stations. They are called as `/api/...` in the code; `stream/lr/bridge.js` rewrites them:
 
 | In the code | Sent to | When |
 |---|---|---|
 | `/api/<path>` | `API_BASE + /<path>` (the `/api` prefix is replaced by `API_BASE`) | `API_BASE` set |
-| `/manager-status.json` | `API_BASE + /manager/status` | `API_BASE` set |
+| `/manager-status.json` | origin of `API_BASE` + `/manager-status.json` (a static file the manager writes; Caddy serves it) | `API_BASE` set |
 | `/media/<path>` | origin of `API_BASE` + `/media/<path>` | `API_BASE` set |
 | WebSocket `/ws/live-source?mime=` | `wss://<origin of API_BASE>/ws/live-source?mime=` | `API_BASE` set |
 | any of the above | `stream/lr/mock.js` (labeled DEMO, nothing leaves the browser) | `API_BASE` empty |
 
 Every request carries `X-ETB: 1`, and the session cookie (`AUTH: 'cookie'`, CORS with credentials) or `Authorization: Bearer` (`AUTH: 'bearer'`). A **401** on a non-silent call opens the sign-in dialog.
 
-## Auth
+## Auth (more in the Lowride server: `/auth/totp/setup|enable`, passkeys)
 | Route | Body → reply |
 |---|---|
 | `POST /auth/login` | `{username, password}` → `{ok}` or `{next:"2fa", methods:["totp"]}` |
@@ -135,7 +92,6 @@ Every request carries `X-ETB: 1`, and the session cookie (`AUTH: 'cookie'`, CORS
 ## Station basics
 | Route | Reply |
 |---|---|
-| `GET /nowplaying` | `{mode:"auto|safe|off", live, now:{title, artist, elapsed, duration}}` |
 | `GET /library?q=&recent_days=&host_segments=1&type=&limit=` | `[ {id, title, artist, type, duration, plays, added_at, art?, host?, lufs?, gain_db?, bpm?} ]` |
 | `GET /art/{id}` | image |
 | `POST /queue` | `{track_id, position: 0 (next) | null (end)}` |
@@ -171,7 +127,7 @@ Every request carries `X-ETB: 1`, and the session cookie (`AUTH: 'cookie'`, CORS
 ## Manager (the Boss) — `/manager/*`
 | Route | Notes |
 |---|---|
-| `GET /manager/status` | `{updated, shows[{name,scheduled,aired,status,delta_min}], mimi{ready,next_slot,checks[]}` (= host readiness)`, rotation{shows[]}, diversity{score_3h,score_24h,status,…}, alerts[{time,text}], fixes[{time,text}], boss{chat[],thinking}}` |
+| `GET /manager-status.json` (site root, not under `/api`) | `{updated, shows[{name,scheduled,aired,status,delta_min}], mimi{ready,next_slot,checks[]}` (= host readiness)`, rotation{shows[]}, diversity{score_3h,score_24h,status,…}, alerts[{time,text}], fixes[{time,text}], boss{chat[],thinking}}` |
 | `GET/POST /manager/chat` | `{messages[{kind:"owner|boss",text,time}]}` / `{message}` → `{ok, reply, time}` |
 | `GET/POST /manager/settings` | `{ok, advanced, avatar, src, options[], pending[]}` |
 | `GET /manager/avatar` | public avatar info |

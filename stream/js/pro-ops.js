@@ -34,18 +34,18 @@
     fillCfg();
     $('#lvForm').addEventListener('submit', (e) => { e.preventDefault(); Object.assign(D.liveCfg, { allowed: $('#lcAllow').checked, duckDown: +$('#lcDown').value, duckUp: +$('#lcUp').value, hold: +$('#lcHold').value, handback: $('#lcBack').checked, djHost: $('#lcHost').value.trim(), djPort: +$('#lcPort').value, djMount: $('#lcMount').value.trim(), djUser: $('#lcUser').value.trim() }); P.saved('liveCfg'); renderLive(); });
     $('#lcPub').addEventListener('click', () => W.publish('liveCfg'));
-    $('#lvGo').addEventListener('click', () => { if (!D.liveCfg.allowed) return toast('Live DJ input is switched off in LIVE SETTINGS.'); cmd('GO LIVE', 'live-go', '/control/live', { action: 'go' }); });
-    $('#lvBack').addEventListener('click', () => cmd('HAND BACK', 'live-handback', '/control/live', { action: 'handback' }));
-    $('#ksCut').addEventListener('click', () => cmd('KILL: CUT LIVE', 'killswitch', '/control/killswitch', { level: 'cut-live' }));
-    P.arm($('#ksOff'), 'CONFIRM: GO OFF AIR', () => cmd('KILL: OFF AIR', 'killswitch', '/control/killswitch', { level: 'off-air' }));
-    $('#ksRestore').addEventListener('click', () => cmd('KILL: RESTORE', 'killswitch', '/control/killswitch', { level: 'restore' }));
-    $('#lvSafe').addEventListener('change', (e) => cmd('SAFETY LOOP', 'safety-loop', '/control/safety-loop', { on: e.target.checked }));
-    $('#lvMode').addEventListener('change', (e) => cmd('MODE', 'mode', '/control/mode', { mode: e.target.value }));
-    $('#lvFix').addEventListener('click', () => cmd('AUTOFIX', 'autofix', '/control/autofix', {}));
-    $('#lvBad').addEventListener('click', () => cmd('SKIP BAD TRACK', 'skip-bad', '/control/skip', { bad: true }));
-    $('#lvRec').addEventListener('click', () => cmd('RECONNECT SOURCE', 'reconnect', '/control/reconnect', {}));
-    $('#lvRAuto').addEventListener('click', () => cmd('RESTART AUTODJ', 'restart-autodj', '/control/restart-autodj', {}));
-    P.arm($('#lvRIce'), 'CONFIRM: DROP LISTENERS', () => cmd('RESTART ICECAST', 'restart-icecast', '/control/restart-icecast', { confirm: true }));
+    $('#lvGo').addEventListener('click', () => { if (!D.liveCfg.allowed) return toast('Live DJ input is switched off in LIVE SETTINGS.'); cmd('GO LIVE', 'live-go', '(none)', { action: 'go' }); });
+    $('#lvBack').addEventListener('click', () => cmd('HAND BACK', 'live-handback', '(none)', { action: 'handback' }));
+    $('#ksCut').addEventListener('click', () => cmd('KILL: CUT LIVE', 'killswitch', '/kill', { level: 'cut-live' }));
+    P.arm($('#ksOff'), 'CONFIRM: GO OFF AIR', () => cmd('KILL: OFF AIR', 'killswitch', '/kill', { level: 'off-air' }));
+    $('#ksRestore').addEventListener('click', () => cmd('KILL: RESTORE', 'killswitch', '/kill', { level: 'restore' }));
+    $('#lvSafe').addEventListener('change', (e) => cmd('SAFETY LOOP', 'safety-loop', '/ops/safety_on', { on: e.target.checked }));
+    $('#lvMode').addEventListener('change', (e) => cmd('MODE', 'mode', '/ops/rebuffer', { mode: e.target.value }));
+    $('#lvFix').addEventListener('click', () => cmd('AUTOFIX', 'autofix', '/ops/autofix', {}));
+    $('#lvBad').addEventListener('click', () => cmd('SKIP BAD TRACK', 'skip-bad', '/skip', { bad: true }));
+    $('#lvRec').addEventListener('click', () => cmd('RECONNECT SOURCE', 'reconnect', '/ops/reconnect', {}));
+    $('#lvRAuto').addEventListener('click', () => cmd('RESTART AUTODJ', 'restart-autodj', '/ops/restart_autodj', {}));
+    P.arm($('#lvRIce'), 'CONFIRM: DROP LISTENERS', () => cmd('RESTART ICECAST', 'restart-icecast', '/ops/restart_icecast', { confirm: true }));
     P.live(() => { const s = stt(); return s ? JSON.stringify([s.liveDj, s.safetyLoop, s.mode, s.health && Object.keys(s.health).map((k) => (s.health[k].s || s.health[k]))]) + P.sim() : 'x' + P.sim(); }, renderLive);
 
     /* ═════════ CLOCKS & RULES ═════════ */

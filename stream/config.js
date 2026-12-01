@@ -29,12 +29,11 @@ window.DW_STATION = {
      'bearer' = the owner pastes a token in Settings (kept for this browser tab only). */
   AUTH: 'cookie',
 
-  /* Paths under API_BASE. Change only if the backend uses different routes. See API-CONTRACT.md. */
+  /* Paths under API_BASE, using the Lowride station API's own route names (API_BASE = "https://<station>/api").
+     Buttons are translated to these routes in js/lrl-routes.js. See API-CONTRACT.md. */
   ENDPOINTS: {
-    health: '/health', status: '/status',
-    start: '/control/start', stop: '/control/stop', skip: '/control/skip',
-    schedule: '/schedule', library: '/library', playlists: '/playlists',
-    hosts: '/hosts', promos: '/promos', listeners: '/listeners', settings: '/settings', theme: '/theme'
+    health: '/health', status: '/nowplaying', upcoming: '/air/upcoming', listeners: '/listeners',
+    history: '/history', opsHealth: '/ops/health', audit: '/audit', bossChat: '/manager/chat'
   },
 
   TIMEZONE: 'America/Chicago',

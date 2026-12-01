@@ -1,7 +1,7 @@
 /* BOSS — the station manager panel.
    NOT CONNECTED / DEMO ENGINE: a rules-based checker (plain if/then code in this file, NO AI) reads your local drafts and the simulated station,
    proposes fixes and answers a few kinds of question from that data. Every reply is labeled DEMO RULES.
-   CONNECTED: chat goes to POST /boss/chat and actions to POST /boss/action on the real server (see API-CONTRACT.md). */
+   CONNECTED: chat goes to POST /manager/chat (Lowride route); fixes are proposed and approved in the MANAGER page (see API-CONTRACT.md). */
 (function () {
   'use strict';
   const W = window.DWS; if (!W) return;
@@ -65,7 +65,7 @@
     const allow = D.boss.allow || {};
     let msg = '';
     const connected = W.connected;
-    if (connected) { try { await W.api('POST', W.EP.bossAction || '/boss/action', { action: f.run, value: f.val }); msg = 'sent to the station'; } catch (e) { msg = 'FAILED (' + e.message + ')'; } }
+    if (connected) { msg = 'NOT SENT — on a Lowride-style server the Manager makes her own allowlisted fixes; ask her in MANAGER chat and approve her proposal there'; }
     else if (f.run === 'restart_hosts') { W.engine.resetHosts(); (W.engine.state.alerts || []).forEach((a) => { if (a.key === 'hosts-lag') W.engine.ack(a.id, 'fixed'); }); msg = 'hosts service restarted (simulated)'; }
     else if (f.run === 'queue_fill') { W.engine.command('queue-fill', {}); msg = 'queue refilled'; }
     else if (f.run === 'sepA') { D.rules.sepArtist = f.val; W.save('rules'); msg = 'artist separation set to ' + f.val + ' min (draft rule)'; }
@@ -107,7 +107,7 @@
   function renderChat() { const el = $('#bsChat'); if (!el) return; el.innerHTML = chatLog.length ? chatLog.map((m) => '<div class="msg ' + (m.who === 'you' ? 'you' : 'bot') + '"><b>' + (m.who === 'you' ? 'YOU' : esc(D.boss.name || 'BOSS').toUpperCase() + (m.sim ? ' · DEMO RULES' : '')) + '</b><span>' + esc(m.text) + '</span></div>').join('') : '<div class="msg bot"><b>' + esc(D.boss.name || 'BOSS').toUpperCase() + ' · DEMO RULES</b><span>Ask me something. I read the station data on this page and answer with plain rules, not AI. Say “help”.</span></div>'; el.scrollTop = el.scrollHeight; }
   async function send(text) {
     pushChat('you', text);
-    if (W.connected) { try { const r = await W.api('POST', W.EP.bossChat || '/boss/chat', { message: text }); pushChat('boss', (r && r.reply) || '(no reply)'); } catch (e) { pushChat('boss', 'The station did not answer (' + e.message + ').'); } return; }
+    if (W.connected) { try { const r = await W.api('POST', W.EP.bossChat || '/manager/chat', { message: text }); pushChat('boss', (r && r.reply) || '(no reply)'); } catch (e) { pushChat('boss', 'The station did not answer (' + e.message + ').'); } return; }
     const r = reply(text); setTimeout(() => { pushChat('boss', r); if (W.engine) W.engine.audit('boss', 'chat: ' + text.slice(0, 40), 'answered'); }, 250);
   }
 

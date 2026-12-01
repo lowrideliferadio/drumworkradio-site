@@ -25,7 +25,7 @@
       '<div class="lib-air-np lcd"><div class="silk">NOW PLAYING <span id="libRem"></span></div><div class="ttl" id="libNpT">—</div><div class="sub2" id="libNpA"></div></div>' +
       '<div class="lib-air-acts"><button type="button" class="cap" id="libSkip">⏭ SKIP TRACK</button><a class="cap red lit" href="#onair" id="libGoLive">● GO LIVE</a><button type="button" class="cap blue lit" id="libQToggle" aria-expanded="false" aria-controls="libQPanel">UP NEXT <span class="lib-qbadge" id="libQCount">0</span></button></div></div>' +
       '<div class="lib-qpanel lcd" id="libQPanel" role="region" aria-label="Up Next" hidden><div id="libQMimi" class="lib-qmimi" hidden></div><div class="lib-qlist" id="libQList"></div></div></div></div>';
-    $('#libSkip').onclick = () => { if (window.DWS) DWS.command('SKIP', 'skip', '/control/skip'); };
+    $('#libSkip').onclick = () => { if (window.DWS) DWS.command('SKIP', 'skip', '/skip'); };
     const btn = $('#libQToggle'), apply = (on) => { btn.setAttribute('aria-expanded', on ? 'true' : 'false'); $('#libQPanel').hidden = !on; };
     let on0 = false; try { on0 = localStorage.getItem('dw-libq') === '1'; } catch (e) {} apply(on0);
     btn.onclick = () => { const on = btn.getAttribute('aria-expanded') !== 'true'; try { localStorage.setItem('dw-libq', on ? '1' : '0'); } catch (e) {} apply(on); };
@@ -70,7 +70,7 @@
   }
   async function loadLib() {
     if (!$('#tracks')) return;
-    try { ROWS = await rows(); } catch (e) { ROWS = []; $('#libCount').textContent = 'Library not reachable: ' + e.message; }
+    try { const rr = await rows(); ROWS = Array.isArray(rr) ? rr : []; } catch (e) { ROWS = []; $('#libCount').textContent = 'Library not reachable: ' + e.message; }
     $$('#libDays .cap').forEach((x) => x.classList.toggle('lit', LIBF.library ? x.dataset.v === 'library' : LIBF.hosts ? x.dataset.v === 'hosts' : (LIBF.recent ? x.dataset.v === String(LIBF.recent) : x.dataset.v === 'all')));
     $('#libCount').textContent = ROWS.length + ' ITEMS' + (LR().demo ? ' · DEMO (your library drafts)' : '');
     const art = (r) => LR().demo ? '<span class="art art-ph" aria-hidden="true"></span>' : '<img class="art" src="' + esc(r.art ? r.art : LR().remote('/api/art/' + r.id)) + '" alt="" loading="lazy">';

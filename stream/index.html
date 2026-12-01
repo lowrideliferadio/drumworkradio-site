@@ -562,6 +562,7 @@
               <div class="two"><label>CROSSFADE (sec)<input id="stXf" type="number" min="0" max="12" step="0.5"></label><label>LOUDNESS (LUFS)<input id="stLufs" type="number" min="-24" max="-8" step="0.5"></label></div>
               <label class="chk"><input id="stDuck" type="checkbox"> DUCK MUSIC UNDER HOSTS / LIVE DJ</label>
               <label class="chk"><input id="stLive" type="checkbox"> ALLOW LIVE DJ INPUT</label>
+              <p class="fine" id="stWatchdog"><b>WATCHDOG AUTO-RESTART: ON</b> (owner decision, Dec 1 2026). The station server checks itself every 20 s and may restart its own services (Icecast, AutoDJ, web proxy, control API) without asking: softest fix first, then a restart with backoff (60 s doubling, max 15 min). Lives on the server; see SERVER-PACKAGE.md.</p>
               <div class="rowbtn"><button class="chip" type="submit">SAVE DRAFT</button><button class="chip" type="button" id="stPublish" data-publish="settings">PUBLISH TO STATION</button></div>
               <div class="rowbtn"><button class="chip" type="button" id="stExport">EXPORT DRAFT (JSON)</button><button class="chip" type="button" id="stReset">RESET ALL DEMO DATA</button></div>
             </form>
@@ -588,6 +589,7 @@
 <audio id="monitor" preload="none" crossorigin="anonymous"></audio>
 <script src="config.js"></script>
 <script src="js/seeds.js"></script>
+<script src="js/lrl-routes.js"></script>
 <script src="js/app.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/pro-core.js"></script>

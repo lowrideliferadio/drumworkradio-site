@@ -15,7 +15,6 @@
   const ours = (u) => typeof u === 'string' && (/^\/api\//.test(u) || /^\/manager-status\.json/.test(u) || /^\/media\//.test(u));
   function remote(u) {
     if (/^\/api\//.test(u)) return BASE + u.slice(4);
-    if (/^\/manager-status\.json/.test(u)) return BASE + '/manager/status' + (u.split('?')[1] ? '?' + u.split('?')[1] : '');
     return ORIGIN + u;
   }
   function token() { try { return sessionStorage.getItem('dw_stream_token') || ''; } catch (e) { return ''; } }

@@ -61,10 +61,11 @@
   /* ───────── API layer ───────── */
   async function api(method, path, body) {
     if (!connected) throw new Error('NOT_CONNECTED');
-    const h = { Accept: 'application/json' }; if (body !== undefined) h['Content-Type'] = 'application/json';
+    const h = { Accept: 'application/json', 'X-ETB': '1' }; if (body !== undefined) h['Content-Type'] = 'application/json';
     let tok = ''; try { tok = sessionStorage.getItem('dw_stream_token') || ''; } catch (e) {}
     if (ST.AUTH === 'bearer' && tok) h.Authorization = 'Bearer ' + tok;
     const r = await fetch(API_BASE + path, { method, headers: h, credentials: ST.AUTH === 'cookie' ? 'include' : 'omit', body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' });
+    if (r.status === 401 && typeof window.dwOpenLogin === 'function') { try { window.dwOpenLogin(); } catch (e) {} }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     if (r.status === 204) return null;
     const ct = r.headers.get('content-type') || ''; return ct.includes('json') ? r.json() : null;
@@ -133,7 +134,8 @@
   async function pollStatus() {
     if (isSim()) { status = DWS.engine.status(); statusErr = ''; renderConn(); return; }
     if (!connected) { status = null; renderConn(); return; }
-    try { status = await api('GET', EP.status || '/status'); statusErr = ''; } catch (e) { status = null; statusErr = e.message; }
+    try { const np = await api('GET', EP.status || '/nowplaying'); let up = null; try { up = await api('GET', EP.upcoming || '/air/upcoming'); } catch (e) { /* signed out: public now-playing only */ }
+      status = window.DW_LRL.status(np, up); statusErr = ''; } catch (e) { status = null; statusErr = e.message; }
     renderConn();
   }
 
@@ -147,20 +149,24 @@
   async function command(name, key, fallback, body) {
     if (isSim()) { const r = DWS.engine.command(key, body); logCmd(name, 'SIM: ' + r, false); toast('SIM · ' + name + ': ' + r); pollStatus(); return r; }
     if (!connected) { logCmd(name, 'NOT SENT (not connected)', true); toast(name + ': not connected — nothing was sent.'); return; }
-    try { await api('POST', EP[key] || fallback, body); logCmd(name, 'sent OK'); toast(name + ' sent.'); pollStatus(); return 'ok'; }
+    const rt = window.DW_LRL.cmd(key, body, status);
+    if (rt.none) { logCmd(name, 'NOT SENT (' + rt.none + ')', true); toast(name + ': not sent — ' + rt.none + '.'); return; }
+    try { await api(rt.method, rt.path, rt.body); logCmd(name, 'sent OK'); toast(name + ' sent.'); pollStatus(); return 'ok'; }
     catch (e) { logCmd(name, 'FAILED (' + e.message + ')', true); toast(name + ' failed: ' + e.message); }
   }
   async function publish(kind) {
     const data = kind === 'settings' ? D.settings : D[kind];
     if (isSim()) { const m = 'SIM: accepted by the demo engine only — nothing was sent to any station'; logCmd('PUBLISH ' + kind.toUpperCase(), m); toast(m); return; }
     if (!connected) { logCmd('PUBLISH ' + kind.toUpperCase(), 'NOT SENT (not connected)', true); toast('Not connected — ' + kind + ' was not sent. Your draft is saved in this browser.'); return; }
-    try { await api('PUT', EP[kind] || '/' + kind, data); logCmd('PUBLISH ' + kind.toUpperCase(), 'sent OK'); toast('Published ' + kind + '.'); }
+    const rt = window.DW_LRL.publish(kind, data);
+    if (rt.none) { logCmd('PUBLISH ' + kind.toUpperCase(), 'NOT SENT (' + rt.none + ')', true); toast('Not sent — ' + rt.none + '.'); return; }
+    try { await api(rt.method, rt.path, rt.body); logCmd('PUBLISH ' + kind.toUpperCase(), 'sent OK'); toast('Published ' + kind + '.'); }
     catch (e) { logCmd('PUBLISH ' + kind.toUpperCase(), 'FAILED (' + e.message + ')', true); toast('Publish failed: ' + e.message); }
   }
   async function syncFromStation() {
     if (!connected) return;
-    for (const k of Object.keys(D)) {
-      try { const d = await api('GET', EP[k] || '/' + k); if (d != null && (OBJ_KEYS.indexOf(k) >= 0 ? (d && typeof d === 'object' && !Array.isArray(d)) : Array.isArray(d))) { D[k] = d; save(k); } } catch (e) { /* keep local draft */ }
+    for (const k of Object.keys(window.DW_LRL.SYNC)) {
+      try { const sy = window.DW_LRL.SYNC[k], r = await api('GET', sy.path); const d = r == null ? null : sy.map(r, D[k]); if (d != null && (OBJ_KEYS.indexOf(k) >= 0 ? (d && typeof d === 'object' && !Array.isArray(d)) : Array.isArray(d))) { D[k] = d; save(k); } } catch (e) { /* keep local draft */ }
     }
     renderAll();
   }
@@ -304,7 +310,7 @@
   async function loadListeners() {
     if (isSim()) { listeners = DWS.engine.listeners(lrange); renderStats(); return; }
     if (!connected) { listeners = null; renderStats(); return; }
-    try { listeners = await api('GET', (EP.listeners || '/listeners') + '?range=' + lrange); } catch (e) { listeners = null; } renderStats();
+    try { listeners = window.DW_LRL.listeners(await api('GET', (EP.listeners || '/listeners') + '?hours=' + (window.DW_LRL.HOURS[lrange] || 24))); } catch (e) { listeners = null; } renderStats();
   }
 
   /* ───────── settings / connection ───────── */
@@ -358,9 +364,9 @@
   function init() {
     hydrate(document); renderDays(); wireSchedule(); wireSettings(); wireMonitor();
     $$('#side button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-    $('#cStart').addEventListener('click', () => command('START', 'start', '/control/start'));
-    $('#cStop').addEventListener('click', () => command('STOP', 'stop', '/control/stop'));
-    $('#cSkip').addEventListener('click', () => command('SKIP', 'skip', '/control/skip'));
+    $('#cStart').addEventListener('click', () => command('START', 'start', '/kill'));
+    $('#cStop').addEventListener('click', () => command('STOP', 'stop', '/kill'));
+    $('#cSkip').addEventListener('click', () => command('SKIP', 'skip', '/skip'));
     $$('[data-publish]').forEach((b) => b.addEventListener('click', () => publish(b.dataset.publish)));
     DWS.ready = true; (DWS.modules || []).forEach((f) => { try { f(); } catch (e) { console.error(e); } });
     renderAll(); showTab((location.hash || '#library').slice(1));
