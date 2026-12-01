@@ -3,6 +3,17 @@
    station API once the Drumwork stream server exists. */
 window.DW_DATA = {
   example: true,
+
+  /* ── PLAYLIST (first track = default / now playing) ──────────────────────
+     To rename the owner's tracks, edit title/artist on the first two entries below.
+     The two demo tracks from js/config.js follow it. */
+  tracks: [
+    { id: 'owner01', title: 'Owner Track 01', artist: 'Drumwork', src: 'audio/owner-track-01.mp3',
+      kbps: 192, khz: 44.1, channels: 2 },
+    { id: 'owner02', title: 'Owner Track 02', artist: 'Drumwork', src: 'audio/owner-track-02.mp3',
+      kbps: 192, khz: 44.1, channels: 1 }
+  ].concat(window.DW.tracks),
+
   placeholderTitle: 'Drumwork Radio',
   placeholderArtist: 'Underground hip hop · live 24/7',
   placeholderShow: 'AUTO DJ',

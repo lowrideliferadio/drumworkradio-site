@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-skin="chrome">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Drumwork Radio — underground hip hop internet radio, live 24/7</title>
-<meta name="description" content="Drumwork Radio — underground hip hop internet radio, live 24/7. Tune in on the boombox and see who's listening worldwide.">
-<meta name="theme-color" content="#070606">
+<title>Drumwork Radio — KNDRX · underground hip hop internet radio</title>
+<meta name="description" content="Drumwork Radio — underground hip hop internet radio. Pixel-art dungeon player with a live spectrum LCD, 10-band equalizer, video deck and just-played list. Currently in demo mode.">
+<meta name="theme-color" content="#050c1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,899 +13,218 @@
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="icon" href="assets/favicon-48.png" sizes="48x48">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Anton&family=Bebas+Neue&family=Teko:wght@600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">Skip to player</a>
+
+<!-- dungeon backdrop: brick wall, fog, torch light, vignette -->
+<div class="dungeon" aria-hidden="true">
+  <div class="d-bricks"></div>
+  <div class="d-fog"></div>
+  <div class="d-torchlight l"></div><div class="d-torchlight r"></div>
+  <div class="d-vignette"></div>
+  <div class="d-chain l"></div><div class="d-chain r"></div>
+</div>
+
 <header class="top">
-  <a class="logo" href="#main" aria-label="Drumwork Radio home"><img src="assets/dw_logo_white.png" width="46" height="46" alt=""><span class="wm"><b>DRUMWORK</b><i>RADIO</i></span></a>
-  <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+  <div class="brandrow">
+    <span class="torch" aria-hidden="true"></span>
+    <a class="logo" href="#main" aria-label="KNDRX — Drumwork Radio home">
+      <img class="logo-img" src="assets/kndrx-logo-white.png" alt="KNDRX" width="1004" height="275">
+    </a>
+    <span class="torch" aria-hidden="true"></span>
+  </div>
+  <div class="subrow">
+    <span class="wm">DRUMWORK&nbsp;RADIO</span>
+    <span class="airpill" id="airPill" role="status"><i class="led" aria-hidden="true"></i><span id="airText">OFF AIR · DEMO</span></span>
+  </div>
   <nav aria-label="Sections">
+    <a href="#main">Player</a>
     <a href="#schedule">Schedule</a>
-    <a href="#recent">Recent</a>
-    <a href="#map">Map</a>
     <a href="#socials">Follow</a>
   </nav>
-  <span class="onair" id="onair"><i></i>ON AIR</span>
 </header>
-<div id="testBanner" class="test-banner" hidden><span class="msg"></span><button id="dismissBanner" type="button">DISMISS</button></div>
+
+<div id="testBanner" class="test-banner" hidden><span class="msg"></span><button id="dismissBanner" type="button">OK</button></div>
 
 <main id="main">
-<section class="hero" aria-label="Player">
-  <div class="wall"></div><div class="tag t1">DW</div><div class="tag t2">BOOM&nbsp;BAP</div>
-  <div class="spot"></div>
-  <p class="kicker">Underground hip hop · live 24/7 · out the trunk, onto the stoop</p>
-  <div class="rig">
-    <div class="bbwrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" class="bbx" id="boombox" role="group" aria-label="Drumwork boombox player">
-<defs>
-<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2d"/><stop offset=".04" stop-color="#151517"/><stop offset=".5" stop-color="#0e0e10"/><stop offset=".96" stop-color="#09090a"/><stop offset="1" stop-color="#1c1c1e"/></linearGradient>
-<linearGradient id="bodySheen" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset=".12" stop-color="#9a9ea6"/><stop offset=".22" stop-color="#f4f6f8"/><stop offset=".34" stop-color="#4a4e55"/><stop offset=".46" stop-color="#e9ecef"/><stop offset=".55" stop-color="#ffffff"/><stop offset=".66" stop-color="#5d6168"/><stop offset=".78" stop-color="#d7dadf"/><stop offset=".9" stop-color="#3b3e44"/><stop offset="1" stop-color="#cfd3d8"/></linearGradient>
-<linearGradient id="chrome2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset=".2" stop-color="#f7f8fa"/><stop offset=".35" stop-color="#8d9199"/><stop offset=".5" stop-color="#2b2d31"/><stop offset=".62" stop-color="#e6e9ed"/><stop offset=".8" stop-color="#ffffff"/><stop offset="1" stop-color="#6c7078"/></linearGradient>
-<linearGradient id="chromeBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#c9ccd1"/><stop offset=".5" stop-color="#4a4d53"/><stop offset=".55" stop-color="#2a2c30"/><stop offset=".8" stop-color="#b9bdc3"/><stop offset="1" stop-color="#f2f3f5"/></linearGradient>
-<linearGradient id="brushed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dce0"/><stop offset=".5" stop-color="#a7abb1"/><stop offset="1" stop-color="#7d8188"/></linearGradient>
-<linearGradient id="key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f4f6"/><stop offset=".45" stop-color="#c4c8ce"/><stop offset=".5" stop-color="#9da2a9"/><stop offset="1" stop-color="#6d7178"/></linearGradient>
-<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16181c"/><stop offset="1" stop-color="#050506"/></linearGradient>
-<linearGradient id="glare" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="redTrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4a3a"/><stop offset=".5" stop-color="#8a0d08"/><stop offset="1" stop-color="#ff3b2b"/></linearGradient>
-<radialGradient id="cone" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3a3b3f"/><stop offset=".55" stop-color="#151518"/><stop offset="1" stop-color="#030303"/></radialGradient>
-<radialGradient id="dome" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#9a9da4"/><stop offset=".25" stop-color="#3c3e43"/><stop offset=".8" stop-color="#0d0d0f"/><stop offset="1" stop-color="#000"/></radialGradient>
-<radialGradient id="vign" cx=".5" cy=".5" r=".5"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
-<radialGradient id="ledOn" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff2e8"/><stop offset=".3" stop-color="#ff3a20"/><stop offset="1" stop-color="#8a0600"/></radialGradient>
-<radialGradient id="ledOff" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#6a2a26"/><stop offset="1" stop-color="#1c0605"/></radialGradient>
-<pattern id="mesh" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#101012"/><circle cx="3" cy="3" r="1.7" fill="#000"/><circle cx="2.4" cy="2.4" r=".6" fill="#2a2b2f" opacity=".7"/></pattern>
-<pattern id="meshS" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#141416"/><circle cx="2" cy="2" r="1.1" fill="#000"/></pattern>
-<pattern id="grain" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#111113"/><rect width="1" height="1" fill="#1b1b1e"/></pattern>
-<filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="glowBig" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
-<filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
-<filter id="drop" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000" flood-opacity=".85"/></filter>
-<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-<filter id="emboss"><feGaussianBlur in="SourceAlpha" stdDeviation="1" result="b"/><feSpecularLighting in="b" surfaceScale="3" specularConstant=".9" specularExponent="22" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="45"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".8" k4="0"/></filter>
-<clipPath id="bodyClip"><rect x="14" y="62" width="1172" height="580" rx="22"/></clipPath>
-</defs>
-<ellipse cx="600" cy="650" rx="560" ry="14" fill="#000" opacity=".8" filter="url(#glowBig)"/>
-<rect x="266" y="22" width="68" height="46" rx="8" fill="url(#chrome2)" stroke="#111" stroke-width="2"/>
-<rect x="276" y="30" width="48" height="30" rx="5" fill="#0b0b0c"/>
-<circle cx="300" cy="45" r="7" fill="url(#chrome)" stroke="#000"/>
-<rect x="866" y="22" width="68" height="46" rx="8" fill="url(#chrome2)" stroke="#111" stroke-width="2"/>
-<rect x="876" y="30" width="48" height="30" rx="5" fill="#0b0b0c"/>
-<circle cx="900" cy="45" r="7" fill="url(#chrome)" stroke="#000"/>
-<rect x="300" y="10" width="600" height="24" rx="12" fill="url(#chromeBar)" stroke="#1a1a1a" stroke-width="2"/>
-<rect x="320" y="13" width="560" height="4" rx="2" fill="#fff" opacity=".75"/>
-<rect x="330" y="26" width="540" height="3" rx="1.5" fill="#000" opacity=".35"/>
-<g filter="url(#drop)"><rect x="14" y="62" width="1172" height="580" rx="22" fill="url(#body)"/></g>
-<g clip-path="url(#bodyClip)">
-<rect x="14" y="62" width="1172" height="580" fill="url(#grain)" opacity=".55"/>
-<rect x="14" y="62" width="1172" height="580" fill="url(#bodySheen)"/>
-<rect x="401" y="62" width="3" height="580" fill="#000"/><rect x="404" y="62" width="1" height="580" fill="#2c2c30"/>
-<rect x="797" y="62" width="3" height="580" fill="#000"/><rect x="800" y="62" width="1" height="580" fill="#2c2c30"/>
-<rect x="14" y="62" width="1172" height="2" fill="#4a4a50"/>
-</g>
-<rect x="14" y="62" width="1172" height="580" rx="22" fill="none" stroke="#000" stroke-width="3"/>
-<rect x="17" y="65" width="1166" height="574" rx="20" fill="none" stroke="#3a3a3e" stroke-width="1" opacity=".6"/>
-<rect x="55" y="92" width="116" height="116" rx="12" fill="url(#chrome)" stroke="#000" stroke-width="1.5"/>
-<rect x="60" y="97" width="106" height="106" rx="9" fill="url(#chrome2)" opacity=".7"/>
-<circle cx="113" cy="150" r="47" fill="#000"/>
-<circle cx="113" cy="150" r="44" fill="url(#cone)"/><circle cx="113" cy="150" r="44" fill="url(#mesh)" opacity=".85"/><circle cx="113" cy="150" r="44" fill="url(#vign)"/>
-<circle cx="113" cy="150" r="14.08" fill="url(#dome)"/>
-<path d="M58 95 l9 0 l-9 9 z" fill="#0b0b0c"/>
-<circle cx="63" cy="100" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M60.9 100.9 L65.1 99.1" stroke="#333" stroke-width="1.3"/>
-<path d="M168 95 l-9 0 l9 9 z" fill="#0b0b0c"/>
-<circle cx="163" cy="100" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M160.9 100.9 L165.1 99.1" stroke="#333" stroke-width="1.3"/>
-<path d="M58 205 l9 0 l-9 -9 z" fill="#0b0b0c"/>
-<circle cx="63" cy="200" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M60.9 200.9 L65.1 199.1" stroke="#333" stroke-width="1.3"/>
-<path d="M168 205 l-9 0 l9 -9 z" fill="#0b0b0c"/>
-<circle cx="163" cy="200" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M160.9 200.9 L165.1 199.1" stroke="#333" stroke-width="1.3"/>
-<rect x="233" y="100" width="92" height="104" rx="10" fill="url(#chrome)" stroke="#000"/>
-<rect x="241" y="108" width="76" height="88" rx="6" fill="#0d0d0e"/>
-<rect x="241" y="108" width="76" height="40" rx="6" fill="url(#meshS)"/>
-<text x="279" y="166" text-anchor="middle" font-family="Orbitron,Arial Black" font-weight="900" font-size="13" fill="#eee" font-style="italic">DRUM</text>
-<text x="279" y="179" text-anchor="middle" font-family="Orbitron,Arial Black" font-weight="900" font-size="9" fill="#eee" letter-spacing="1">BASS</text>
-<text x="253" y="192" font-family="Arial Black" font-size="12" fill="#22c39a">3</text><text x="265" y="191" font-family="Arial" font-size="5.5" fill="#aaa">WAY SPEAKER</text>
-<circle cx="241" cy="108" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M238.9 108.9 L243.1 107.1" stroke="#333" stroke-width="1.3"/>
-<circle cx="317" cy="196" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M314.9 196.9 L319.1 195.1" stroke="#333" stroke-width="1.3"/>
-<rect x="48" y="222" width="330" height="30" rx="4" fill="url(#chromeBar)" stroke="#000"/>
-<rect x="53" y="227" width="320" height="20" rx="2" fill="#070707"/>
-<text x="60" y="241" font-family="Rajdhani,Arial" font-size="8" fill="#aaa" letter-spacing="1">LEVEL</text>
-<circle class="ledL l0" cx="100.0" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledL l1" cx="128.9" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledL l2" cx="157.8" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledL l3" cx="186.7" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledL l4" cx="215.6" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledL l5" cx="244.4" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledL l6" cx="273.3" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledL l7" cx="302.2" cy="237" r="4.2" fill="url(#ledOff)" />
-<circle class="ledL l8" cx="331.1" cy="237" r="4.2" fill="url(#ledOff)" />
-<circle class="ledL l9" cx="360.0" cy="237" r="4.2" fill="url(#ledOff)" />
-<g id="wooferL" class="woofer" style="transform-box:fill-box;transform-origin:center">
-<rect x="73" y="285" width="280" height="280" rx="34" fill="#0a0a0b" stroke="#000" stroke-width="2"/>
-<circle cx="213" cy="431" r="136" fill="#000" opacity=".8" filter="url(#soft)"/>
-<circle cx="213" cy="425" r="134" fill="url(#chrome)"/>
-<circle cx="213" cy="425" r="127" fill="url(#chrome2)"/>
-<circle cx="213" cy="425" r="134" fill="none" stroke="#000" stroke-width="1.5"/>
-<line x1="340.0" y1="425.0" x2="347.0" y2="425.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="335.7" y1="457.9" x2="342.4" y2="459.7" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="323.0" y1="488.5" x2="329.0" y2="492.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="302.8" y1="514.8" x2="307.8" y2="519.8" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="276.5" y1="535.0" x2="280.0" y2="541.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="245.9" y1="547.7" x2="247.7" y2="554.4" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="213.0" y1="552.0" x2="213.0" y2="559.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="180.1" y1="547.7" x2="178.3" y2="554.4" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="149.5" y1="535.0" x2="146.0" y2="541.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="123.2" y1="514.8" x2="118.2" y2="519.8" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="103.0" y1="488.5" x2="97.0" y2="492.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="90.3" y1="457.9" x2="83.6" y2="459.7" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="86.0" y1="425.0" x2="79.0" y2="425.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="90.3" y1="392.1" x2="83.6" y2="390.3" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="103.0" y1="361.5" x2="97.0" y2="358.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="123.2" y1="335.2" x2="118.2" y2="330.2" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="149.5" y1="315.0" x2="146.0" y2="309.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="180.1" y1="302.3" x2="178.3" y2="295.6" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="213.0" y1="298.0" x2="213.0" y2="291.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="245.9" y1="302.3" x2="247.7" y2="295.6" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="276.5" y1="315.0" x2="280.0" y2="309.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="302.8" y1="335.2" x2="307.8" y2="330.2" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="323.0" y1="361.5" x2="329.0" y2="358.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="335.7" y1="392.1" x2="342.4" y2="390.3" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<circle cx="213" cy="425" r="121" fill="url(#redTrim)"/>
-<circle cx="213" cy="425" r="121" fill="none" stroke="#ff6a55" stroke-width=".8" opacity=".7"/>
-<circle cx="213" cy="425" r="118" fill="url(#cone)"/>
-<circle cx="213" cy="425" r="117" fill="url(#mesh)" opacity=".92"/>
-<circle cx="213" cy="425" r="118" fill="url(#vign)"/>
-<circle cx="213" cy="425" r="42.48" fill="#000" opacity=".35" filter="url(#soft)"/>
-<circle cx="213" cy="425" r="35.4" fill="url(#dome)" opacity=".9"/>
-<circle cx="213" cy="425" r="35.4" fill="url(#meshS)" opacity=".35"/>
-<ellipse cx="201.2" cy="407.3" rx="14.16" ry="7.08" fill="#fff" opacity=".25" filter="url(#soft)"/>
-<path d="M83 415 A130 130 0 0 1 203 295" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95" filter="url(#soft)"/>
-<path d="M343 445 A130 130 0 0 1 233 555" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-<circle cx="319.06601717798213" cy="531.0660171779821" r="5" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M315.56601717798213 532.5660171779821 L322.56601717798213 529.5660171779821" stroke="#333" stroke-width="1.3"/>
-<circle cx="106.93398282201788" cy="531.0660171779821" r="5" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M103.43398282201788 532.5660171779821 L110.43398282201788 529.5660171779821" stroke="#333" stroke-width="1.3"/>
-<circle cx="106.93398282201785" cy="318.93398282201787" r="5" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M103.43398282201785 320.43398282201787 L110.43398282201785 317.43398282201787" stroke="#333" stroke-width="1.3"/>
-<circle cx="319.0660171779821" cy="318.93398282201787" r="5" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M315.5660171779821 320.43398282201787 L322.5660171779821 317.43398282201787" stroke="#333" stroke-width="1.3"/>
-</g>
-<rect x="1024" y="92" width="116" height="116" rx="12" fill="url(#chrome)" stroke="#000" stroke-width="1.5"/>
-<rect x="1029" y="97" width="106" height="106" rx="9" fill="url(#chrome2)" opacity=".7"/>
-<circle cx="1082" cy="150" r="47" fill="#000"/>
-<circle cx="1082" cy="150" r="44" fill="url(#cone)"/><circle cx="1082" cy="150" r="44" fill="url(#mesh)" opacity=".85"/><circle cx="1082" cy="150" r="44" fill="url(#vign)"/>
-<circle cx="1082" cy="150" r="14.08" fill="url(#dome)"/>
-<path d="M1027 95 l9 0 l-9 9 z" fill="#0b0b0c"/>
-<circle cx="1032" cy="100" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M1029.9 100.9 L1034.1 99.1" stroke="#333" stroke-width="1.3"/>
-<path d="M1137 95 l-9 0 l9 9 z" fill="#0b0b0c"/>
-<circle cx="1132" cy="100" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M1129.9 100.9 L1134.1 99.1" stroke="#333" stroke-width="1.3"/>
-<path d="M1027 205 l9 0 l-9 -9 z" fill="#0b0b0c"/>
-<circle cx="1032" cy="200" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M1029.9 200.9 L1034.1 199.1" stroke="#333" stroke-width="1.3"/>
-<path d="M1137 205 l-9 0 l9 -9 z" fill="#0b0b0c"/>
-<circle cx="1132" cy="200" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M1129.9 200.9 L1134.1 199.1" stroke="#333" stroke-width="1.3"/>
-<rect x="877" y="100" width="92" height="104" rx="10" fill="url(#chrome)" stroke="#000"/>
-<rect x="885" y="108" width="76" height="88" rx="6" fill="#0d0d0e"/>
-<rect x="885" y="108" width="76" height="40" rx="6" fill="url(#meshS)"/>
-<text x="923" y="166" text-anchor="middle" font-family="Orbitron,Arial Black" font-weight="900" font-size="13" fill="#eee" font-style="italic">DRUM</text>
-<text x="923" y="179" text-anchor="middle" font-family="Orbitron,Arial Black" font-weight="900" font-size="9" fill="#eee" letter-spacing="1">BASS</text>
-<text x="897" y="192" font-family="Arial Black" font-size="12" fill="#22c39a">3</text><text x="909" y="191" font-family="Arial" font-size="5.5" fill="#aaa">WAY SPEAKER</text>
-<circle cx="885" cy="108" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M882.9 108.9 L887.1 107.1" stroke="#333" stroke-width="1.3"/>
-<circle cx="961" cy="196" r="3" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M958.9 196.9 L963.1 195.1" stroke="#333" stroke-width="1.3"/>
-<rect x="832" y="222" width="330" height="30" rx="4" fill="url(#chromeBar)" stroke="#000"/>
-<rect x="837" y="227" width="320" height="20" rx="2" fill="#070707"/>
-<text x="844" y="241" font-family="Rajdhani,Arial" font-size="8" fill="#aaa" letter-spacing="1">LEVEL</text>
-<circle class="ledR l0" cx="884.0" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledR l1" cx="912.9" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledR l2" cx="941.8" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledR l3" cx="970.7" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledR l4" cx="999.6" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledR l5" cx="1028.4" cy="237" r="4.2" fill="url(#ledOn)" filter="url(#glow)"/>
-<circle class="ledR l6" cx="1057.3" cy="237" r="4.2" fill="url(#ledOff)" />
-<circle class="ledR l7" cx="1086.2" cy="237" r="4.2" fill="url(#ledOff)" />
-<circle class="ledR l8" cx="1115.1" cy="237" r="4.2" fill="url(#ledOff)" />
-<circle class="ledR l9" cx="1144.0" cy="237" r="4.2" fill="url(#ledOff)" />
-<g id="wooferR" class="woofer" style="transform-box:fill-box;transform-origin:center">
-<rect x="857" y="285" width="280" height="280" rx="34" fill="#0a0a0b" stroke="#000" stroke-width="2"/>
-<circle cx="997" cy="431" r="136" fill="#000" opacity=".8" filter="url(#soft)"/>
-<circle cx="997" cy="425" r="134" fill="url(#chrome)"/>
-<circle cx="997" cy="425" r="127" fill="url(#chrome2)"/>
-<circle cx="997" cy="425" r="134" fill="none" stroke="#000" stroke-width="1.5"/>
-<line x1="1124.0" y1="425.0" x2="1131.0" y2="425.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1119.7" y1="457.9" x2="1126.4" y2="459.7" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1107.0" y1="488.5" x2="1113.0" y2="492.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1086.8" y1="514.8" x2="1091.8" y2="519.8" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1060.5" y1="535.0" x2="1064.0" y2="541.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1029.9" y1="547.7" x2="1031.7" y2="554.4" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="997.0" y1="552.0" x2="997.0" y2="559.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="964.1" y1="547.7" x2="962.3" y2="554.4" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="933.5" y1="535.0" x2="930.0" y2="541.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="907.2" y1="514.8" x2="902.2" y2="519.8" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="887.0" y1="488.5" x2="881.0" y2="492.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="874.3" y1="457.9" x2="867.6" y2="459.7" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="870.0" y1="425.0" x2="863.0" y2="425.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="874.3" y1="392.1" x2="867.6" y2="390.3" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="887.0" y1="361.5" x2="881.0" y2="358.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="907.2" y1="335.2" x2="902.2" y2="330.2" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="933.5" y1="315.0" x2="930.0" y2="309.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="964.1" y1="302.3" x2="962.3" y2="295.6" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="997.0" y1="298.0" x2="997.0" y2="291.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1029.9" y1="302.3" x2="1031.7" y2="295.6" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1060.5" y1="315.0" x2="1064.0" y2="309.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1086.8" y1="335.2" x2="1091.8" y2="330.2" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1107.0" y1="361.5" x2="1113.0" y2="358.0" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<line x1="1119.7" y1="392.1" x2="1126.4" y2="390.3" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
-<circle cx="997" cy="425" r="121" fill="url(#redTrim)"/>
-<circle cx="997" cy="425" r="121" fill="none" stroke="#ff6a55" stroke-width=".8" opacity=".7"/>
-<circle cx="997" cy="425" r="118" fill="url(#cone)"/>
-<circle cx="997" cy="425" r="117" fill="url(#mesh)" opacity=".92"/>
-<circle cx="997" cy="425" r="118" fill="url(#vign)"/>
-<circle cx="997" cy="425" r="42.48" fill="#000" opacity=".35" filter="url(#soft)"/>
-<circle cx="997" cy="425" r="35.4" fill="url(#dome)" opacity=".9"/>
-<circle cx="997" cy="425" r="35.4" fill="url(#meshS)" opacity=".35"/>
-<ellipse cx="985.2" cy="407.3" rx="14.16" ry="7.08" fill="#fff" opacity=".25" filter="url(#soft)"/>
-<path d="M867 415 A130 130 0 0 1 987 295" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95" filter="url(#soft)"/>
-<path d="M1127 445 A130 130 0 0 1 1017 555" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-<circle cx="1103.066017177982" cy="531.0660171779821" r="5" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M1099.566017177982 532.5660171779821 L1106.566017177982 529.5660171779821" stroke="#333" stroke-width="1.3"/>
-<circle cx="890.9339828220179" cy="531.0660171779821" r="5" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M887.4339828220179 532.5660171779821 L894.4339828220179 529.5660171779821" stroke="#333" stroke-width="1.3"/>
-<circle cx="890.9339828220178" cy="318.93398282201787" r="5" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M887.4339828220178 320.43398282201787 L894.4339828220178 317.43398282201787" stroke="#333" stroke-width="1.3"/>
-<circle cx="1103.066017177982" cy="318.93398282201787" r="5" fill="url(#chrome)" stroke="#000" stroke-width="1"/><path d="M1099.566017177982 320.43398282201787 L1106.566017177982 317.43398282201787" stroke="#333" stroke-width="1.3"/>
-</g>
-<rect x="410" y="78" width="380" height="130" rx="6" fill="url(#chromeBar)" stroke="#000"/>
-<rect x="415" y="83" width="370" height="120" rx="4" fill="url(#glass)"/>
-<text x="426" y="101" font-family="Orbitron,Arial Black" font-weight="900" font-size="16" fill="url(#chrome)" letter-spacing="2" filter="url(#emboss)">DRUMWORK</text>
-<text x="774" y="99" text-anchor="end" font-family="Rajdhani,Arial" font-size="6.6" fill="#bbb" letter-spacing=".4">8 BAND STEREO RADIO · DOUBLE CASSETTE  DW-1984</text>
-<text x="426" y="122" font-family="Rajdhani,Arial" font-weight="700" font-size="9" fill="#e9e3c9">FM</text>
-<text x="466.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">88</text>
-<text x="496.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">90</text>
-<text x="526.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">92</text>
-<text x="556.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">94</text>
-<text x="586.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">96</text>
-<text x="616.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">98</text>
-<text x="646.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">100</text>
-<text x="676.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">102</text>
-<text x="706.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">104</text>
-<text x="736.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">106</text>
-<text x="766.0" y="122" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">108</text>
-<line x1="458" y1="126" x2="772" y2="126" stroke="#d9d2b4" stroke-opacity=".18"/>
-<text x="426" y="139" font-family="Rajdhani,Arial" font-weight="700" font-size="9" fill="#e9e3c9">MW</text>
-<text x="466.0" y="139" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">530</text>
-<text x="508.9" y="139" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">600</text>
-<text x="551.7" y="139" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">700</text>
-<text x="594.6" y="139" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">800</text>
-<text x="637.4" y="139" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">1000</text>
-<text x="680.3" y="139" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">1200</text>
-<text x="723.1" y="139" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">1400</text>
-<text x="766.0" y="139" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">1600</text>
-<line x1="458" y1="143" x2="772" y2="143" stroke="#d9d2b4" stroke-opacity=".18"/>
-<text x="426" y="156" font-family="Rajdhani,Arial" font-weight="700" font-size="9" fill="#e9e3c9">SW1</text>
-<text x="466.0" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">3.2</text>
-<text x="503.5" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">4</text>
-<text x="541.0" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">5</text>
-<text x="578.5" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">6</text>
-<text x="616.0" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">7</text>
-<text x="653.5" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">8</text>
-<text x="691.0" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">9</text>
-<text x="728.5" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">10</text>
-<text x="766.0" y="156" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">12</text>
-<line x1="458" y1="160" x2="772" y2="160" stroke="#d9d2b4" stroke-opacity=".18"/>
-<text x="426" y="173" font-family="Rajdhani,Arial" font-weight="700" font-size="9" fill="#e9e3c9">SW2</text>
-<text x="466.0" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">12</text>
-<text x="503.5" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">13</text>
-<text x="541.0" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">14</text>
-<text x="578.5" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">15</text>
-<text x="616.0" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">16</text>
-<text x="653.5" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">17</text>
-<text x="691.0" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">19</text>
-<text x="728.5" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">21</text>
-<text x="766.0" y="173" text-anchor="middle" font-family="Rajdhani,Arial" font-size="8.5" fill="#d9d2b4" opacity=".85">22</text>
-<line x1="458" y1="177" x2="772" y2="177" stroke="#d9d2b4" stroke-opacity=".18"/>
-<line x1="466" y1="186" x2="466" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="471" y1="186" x2="471" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="476" y1="186" x2="476" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="481" y1="186" x2="481" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="486" y1="186" x2="486" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="491" y1="186" x2="491" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="496" y1="186" x2="496" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="501" y1="186" x2="501" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="506" y1="186" x2="506" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="511" y1="186" x2="511" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="516" y1="186" x2="516" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="521" y1="186" x2="521" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="526" y1="186" x2="526" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="531" y1="186" x2="531" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="536" y1="186" x2="536" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="541" y1="186" x2="541" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="546" y1="186" x2="546" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="551" y1="186" x2="551" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="556" y1="186" x2="556" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="561" y1="186" x2="561" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="566" y1="186" x2="566" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="571" y1="186" x2="571" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="576" y1="186" x2="576" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="581" y1="186" x2="581" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="586" y1="186" x2="586" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="591" y1="186" x2="591" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="596" y1="186" x2="596" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="601" y1="186" x2="601" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="606" y1="186" x2="606" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="611" y1="186" x2="611" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="616" y1="186" x2="616" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="621" y1="186" x2="621" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="626" y1="186" x2="626" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="631" y1="186" x2="631" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="636" y1="186" x2="636" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="641" y1="186" x2="641" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="646" y1="186" x2="646" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="651" y1="186" x2="651" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="656" y1="186" x2="656" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="661" y1="186" x2="661" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="666" y1="186" x2="666" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="671" y1="186" x2="671" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="676" y1="186" x2="676" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="681" y1="186" x2="681" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="686" y1="186" x2="686" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="691" y1="186" x2="691" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="696" y1="186" x2="696" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="701" y1="186" x2="701" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="706" y1="186" x2="706" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="711" y1="186" x2="711" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="716" y1="186" x2="716" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="721" y1="186" x2="721" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="726" y1="186" x2="726" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="731" y1="186" x2="731" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="736" y1="186" x2="736" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="741" y1="186" x2="741" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="746" y1="186" x2="746" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="751" y1="186" x2="751" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="756" y1="186" x2="756" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="761" y1="186" x2="761" y2="190" stroke="#d9d2b4" stroke-opacity=".5"/>
-<line x1="766" y1="186" x2="766" y2="194" stroke="#d9d2b4" stroke-opacity=".5"/>
-<g id="needle" data-base="632.50" style="transform-box:fill-box">
-<rect x="629.4999999999999" y="104" width="6" height="92" fill="#ff2a14" opacity=".55" filter="url(#glowBig)"/>
-<rect x="631.4999999999999" y="104" width="2.4" height="92" fill="#ff4a30" filter="url(#glow)"/>
-</g>
-<rect x="470" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="672" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="479" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="681" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="488" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="690" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="497" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="699" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="506" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="0.25"/>
-<rect x="708" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="1"/>
-<rect x="515" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="0.25"/>
-<rect x="717" y="197" width="6" height="3" fill="#ff3020" filter="url(#glow)" opacity="0.25"/>
-<text x="600" y="200" text-anchor="middle" font-family="Orbitron,Arial" font-size="7" fill="#ff5a40" filter="url(#glow)">STEREO</text>
-<g id="disp-tuner">
-<path d="M415 83 L560 83 L480 203 L415 203 Z" fill="url(#glare)" opacity=".8"/>
-<path d="M610 83 L640 83 L560 203 L530 203 Z" fill="#fff" opacity=".04"/>
-</g>
-<g id="disp-viz" class="disp-layer" hidden="hidden">
-<rect x="415" y="83" width="370" height="120" rx="4" fill="#05070a"/>
-<rect class="spec" data-i="0" x="422.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="1" x="433.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="2" x="444.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="3" x="455.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="4" x="466.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="5" x="477.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="6" x="488.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="7" x="499.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="8" x="510.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="9" x="521.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="10" x="532.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="11" x="543.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="12" x="554.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="13" x="565.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="14" x="576.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="15" x="587.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="16" x="598.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="17" x="609.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="18" x="620.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="19" x="631.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="20" x="642.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="21" x="653.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="22" x="664.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="23" x="675.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="24" x="686.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="25" x="697.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="26" x="708.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="27" x="719.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="28" x="730.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="29" x="741.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="30" x="752.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<rect class="spec" data-i="31" x="763.00" y="190" width="8" height="4" rx="1" fill="#22ff6a" opacity=".85"/>
-<text x="600" y="98" text-anchor="middle" font-family="Orbitron,Arial" font-size="7" fill="#7dffa4" letter-spacing="2">SPECTRUM ANALYZER</text>
-</g>
-<g id="disp-lcd" class="disp-layer" hidden="hidden">
-<rect x="415" y="83" width="370" height="120" rx="4" fill="#07140c"/>
-<text id="lcd-station" x="426" y="108" font-family="Orbitron,Arial" font-size="11" fill="#7dffa4" letter-spacing="1">DRUMWORK RADIO</text>
-<text id="lcd-title" x="426" y="138" font-family="Orbitron,Arial" font-size="13" fill="#c8ffd8">ON AIR</text>
-<text id="lcd-artist" x="426" y="162" font-family="Orbitron,Arial" font-size="10" fill="#6aaa7a">—</text>
-<text id="lcd-vol" x="426" y="188" font-family="Orbitron,Arial" font-size="9" fill="#4a8" letter-spacing="2">VOL 82%</text>
-</g>
-<rect x="410" y="216" width="380" height="62" rx="4" fill="#0c0c0d" stroke="#000"/>
-<rect x="418" y="222" width="34" height="18" rx="2" fill="#1a1a1b" stroke="#444"/><rect x="422" y="226" width="26" height="10" rx="1.5" fill="#e0281a" filter="url(#glow)"/>
-<text x="435" y="249" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6.5" fill="#999">POWER</text>
-<rect class="hit" data-act="power" x="416" y="220" width="38" height="50" rx="3" fill="#000" opacity="0" role="button"/>
-<rect x="418" y="254" width="34" height="16" rx="2" fill="url(#key)"/>
-<rect x="460" y="221" width="140" height="52" rx="3" fill="url(#meshS)" stroke="#2a2a2c"/>
-<image href="assets/dw_logo_white.png" x="464" y="224" width="46" height="46"/>
-<text x="514" y="246" font-family="Orbitron,Arial Black" font-weight="900" font-style="italic" font-size="15" fill="#f3f3f3">DRUM</text>
-<text x="516" y="264" font-family="Orbitron,Arial Black" font-weight="900" font-style="italic" font-size="15" fill="#f3f3f3">WORK</text>
-<rect x="608" y="224" width="38" height="16" rx="2" fill="url(#key)" stroke="#222"/><text x="627" y="246" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6" fill="#aaa">AUTO DJ</text>
-<rect class="hit" data-act="play" x="608" y="223" width="38" height="22" rx="2" fill="#000" opacity="0" role="button"/>
-<rect x="652" y="224" width="38" height="16" rx="2" fill="url(#key)" stroke="#222"/><text x="671" y="246" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6" fill="#aaa">LIVE</text>
-<rect class="hit" data-act="goto:schedule" x="652" y="223" width="38" height="22" rx="2" fill="#000" opacity="0" role="button"/>
-<rect x="696" y="224" width="38" height="16" rx="2" fill="url(#key)" stroke="#222"/><text x="715" y="246" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6" fill="#aaa">REQ</text>
-<rect class="hit" data-act="toast:Requests will open when the station is live." x="696" y="223" width="38" height="22" rx="2" fill="#000" opacity="0" role="button"/>
-<rect x="740" y="224" width="38" height="16" rx="2" fill="url(#key)" stroke="#222"/><text x="759" y="246" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6" fill="#aaa">SYNC</text>
-<rect class="hit" data-act="reconnect" x="740" y="223" width="38" height="22" rx="2" fill="#000" opacity="0" role="button"/>
-<rect x="608" y="250" width="38" height="16" rx="2" fill="url(#key)" stroke="#222"/><text x="627" y="272" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6" fill="#aaa">TAPE</text>
-<rect class="hit" data-act="deck:1" x="608" y="249" width="38" height="22" rx="2" fill="#000" opacity="0" role="button"/>
-<rect x="652" y="250" width="38" height="16" rx="2" fill="url(#key)" stroke="#222"/><text x="671" y="272" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6" fill="#aaa">RADIO</text>
-<rect class="hit" data-act="deck:0" x="652" y="249" width="38" height="22" rx="2" fill="#000" opacity="0" role="button"/>
-<rect x="696" y="250" width="38" height="16" rx="2" fill="url(#key)" stroke="#222"/><text x="715" y="272" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6" fill="#aaa">DUB</text>
-<rect class="hit" data-act="disp" x="696" y="249" width="38" height="22" rx="2" fill="#000" opacity="0" role="button"/>
-<rect x="740" y="250" width="38" height="16" rx="2" fill="url(#key)" stroke="#222"/><text x="759" y="272" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6" fill="#aaa">NORM</text>
-<rect class="hit" data-act="mute" x="740" y="249" width="38" height="22" rx="2" fill="#000" opacity="0" role="button"/>
-<circle cx="614" cy="228" r="2" fill="#ff3020" filter="url(#glow)"/>
-<rect x="410" y="284" width="148" height="96" rx="4" fill="url(#chromeBar)" stroke="#000"/>
-<rect x="414" y="288" width="140" height="88" rx="3" fill="#060607"/>
-<text x="420" y="300" font-family="Rajdhani,Arial" font-size="7" fill="#999" letter-spacing=".8">DECK A · PLAYBACK</text>
-<rect x="424" y="306" width="120" height="52" rx="3" fill="#2a2a2c" stroke="#111"/>
-<rect x="430" y="310" width="108" height="42" rx="2" fill="#c9a54a"/>
-<rect x="430" y="310" width="108" height="7" fill="#111" opacity=".85"/><text x="434" y="316" font-family="Rajdhani,Arial" font-weight="700" font-size="6" fill="#fff">DW · C-90 · DRUMWORK MIX</text>
-<rect x="450.4" y="327.84" width="67.2" height="16.64" rx="7" fill="#151516" stroke="#000"/>
-<g class="reel" style="transform-origin:462.4px 336.2px"><circle cx="462.4" cy="336.2" r="7" fill="#3a2a1c" stroke="#000"/><circle cx="462.4" cy="336.2" r="3.5" fill="#ddd"/><rect x="461.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(0 462.4 336.2)"/><rect x="461.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(60 462.4 336.2)"/><rect x="461.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(120 462.4 336.2)"/><rect x="461.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(180 462.4 336.2)"/><rect x="461.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(240 462.4 336.2)"/><rect x="461.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(300 462.4 336.2)"/></g>
-<g class="reel" style="transform-origin:505.6px 336.2px"><circle cx="505.6" cy="336.2" r="5.5" fill="#3a2a1c" stroke="#000"/><circle cx="505.6" cy="336.2" r="3.5" fill="#ddd"/><rect x="504.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(0 505.6 336.2)"/><rect x="504.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(60 505.6 336.2)"/><rect x="504.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(120 505.6 336.2)"/><rect x="504.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(180 505.6 336.2)"/><rect x="504.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(240 505.6 336.2)"/><rect x="504.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(300 505.6 336.2)"/></g>
-<rect x="472.0" y="332.0" width="24.0" height="7.8" fill="#5a3b20" opacity=".7"/>
-<path d="M414 288 L476.6 288 L447.0 376 L414 376Z" fill="url(#glare)" opacity=".9"/>
-<rect x="642" y="284" width="148" height="96" rx="4" fill="url(#chromeBar)" stroke="#000"/>
-<rect x="646" y="288" width="140" height="88" rx="3" fill="#060607"/>
-<text x="652" y="300" font-family="Rajdhani,Arial" font-size="7" fill="#999" letter-spacing=".8">DECK B · REC / PLAY</text>
-<rect x="656" y="306" width="120" height="52" rx="3" fill="#2a2a2c" stroke="#111"/>
-<rect x="662" y="310" width="108" height="42" rx="2" fill="#d9d9d9"/>
-<rect x="662" y="310" width="108" height="7" fill="#111" opacity=".85"/><text x="666" y="316" font-family="Rajdhani,Arial" font-weight="700" font-size="6" fill="#fff">DW · C-90 · DRUMWORK MIX</text>
-<rect x="682.4" y="327.84" width="67.2" height="16.64" rx="7" fill="#151516" stroke="#000"/>
-<g class="reel" style="transform-origin:694.4px 336.2px"><circle cx="694.4" cy="336.2" r="7" fill="#3a2a1c" stroke="#000"/><circle cx="694.4" cy="336.2" r="3.5" fill="#ddd"/><rect x="693.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(0 694.4 336.2)"/><rect x="693.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(60 694.4 336.2)"/><rect x="693.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(120 694.4 336.2)"/><rect x="693.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(180 694.4 336.2)"/><rect x="693.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(240 694.4 336.2)"/><rect x="693.6" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(300 694.4 336.2)"/></g>
-<g class="reel" style="transform-origin:737.6px 336.2px"><circle cx="737.6" cy="336.2" r="5.5" fill="#3a2a1c" stroke="#000"/><circle cx="737.6" cy="336.2" r="3.5" fill="#ddd"/><rect x="736.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(0 737.6 336.2)"/><rect x="736.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(60 737.6 336.2)"/><rect x="736.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(120 737.6 336.2)"/><rect x="736.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(180 737.6 336.2)"/><rect x="736.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(240 737.6 336.2)"/><rect x="736.8" y="332.7" width="1.6" height="2.2" fill="#222" transform="rotate(300 737.6 336.2)"/></g>
-<rect x="704.0" y="332.0" width="24.0" height="7.8" fill="#5a3b20" opacity=".7"/>
-<path d="M646 288 L708.6 288 L679.0 376 L646 376Z" fill="url(#glare)" opacity=".9"/>
-<rect x="562" y="284" width="76" height="96" rx="4" fill="url(#chromeBar)" stroke="#000"/><rect x="566" y="288" width="68" height="88" rx="3" fill="#050505"/>
-<text x="600" y="298" text-anchor="middle" font-family="Rajdhani,Arial" font-size="6.5" fill="#aaa">PEAK LEVEL</text>
-<rect class="vu vu0 s0" x="580" y="368" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu0 s1" x="580" y="363" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu0 s2" x="580" y="358" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu0 s3" x="580" y="353" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu0 s4" x="580" y="348" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu0 s5" x="580" y="343" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu0 s6" x="580" y="338" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu0 s7" x="580" y="333" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu0 s8" x="580" y="328" width="14" height="3.4" rx=".8" fill="#ffd21f" filter="url(#glow)"/>
-<rect class="vu vu0 s9" x="580" y="323" width="14" height="3.4" rx=".8" fill="#ffd21f" filter="url(#glow)"/>
-<rect class="vu vu0 s10" x="580" y="318" width="14" height="3.4" rx=".8" fill="#ffd21f" filter="url(#glow)"/>
-<rect class="vu vu0 s11" x="580" y="313" width="14" height="3.4" rx=".8" fill="#ff2a18" filter="url(#glow)"/>
-<rect class="vu vu0 s12" x="580" y="308" width="14" height="3.4" rx=".8" fill="#ff2a18" filter="url(#glow)"/>
-<rect class="vu vu0 s13" x="580" y="303" width="14" height="3.4" rx=".8" fill="#ff2a18" filter="url(#glow)"/>
-<text x="587" y="377" text-anchor="middle" font-family="Rajdhani" font-size="6" fill="#888">L</text>
-<rect class="vu vu1 s0" x="606" y="368" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu1 s1" x="606" y="363" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu1 s2" x="606" y="358" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu1 s3" x="606" y="353" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu1 s4" x="606" y="348" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu1 s5" x="606" y="343" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu1 s6" x="606" y="338" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu1 s7" x="606" y="333" width="14" height="3.4" rx=".8" fill="#22ff6a" filter="url(#glow)"/>
-<rect class="vu vu1 s8" x="606" y="328" width="14" height="3.4" rx=".8" fill="#ffd21f" filter="url(#glow)"/>
-<rect class="vu vu1 s9" x="606" y="323" width="14" height="3.4" rx=".8" fill="#ffd21f" filter="url(#glow)"/>
-<rect class="vu vu1 s10" x="606" y="318" width="14" height="3.4" rx=".8" fill="#ffd21f" filter="url(#glow)"/>
-<rect class="vu vu1 s11" x="606" y="313" width="14" height="3.4" rx=".8" fill="#ff2a18" filter="url(#glow)"/>
-<rect class="vu vu1 s12" x="606" y="308" width="14" height="3.4" rx=".8" fill="#ff2a18" filter="url(#glow)"/>
-<rect class="vu vu1 s13" x="606" y="303" width="14" height="3.4" rx=".8" fill="#ff2a18" filter="url(#glow)"/>
-<text x="613" y="377" text-anchor="middle" font-family="Rajdhani" font-size="6" fill="#888">R</text>
-<rect x="566" y="288" width="30" height="88" fill="url(#glare)" opacity=".5"/>
-<rect x="410" y="388" width="380" height="34" rx="3" fill="#0b0b0c" stroke="#000"/>
-<g id="key-0-rec" class="tkey" data-act="toast:Recording is a studio feature — coming with the station server." data-key="REC">
-<rect class="tkey-body" x="418" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="420" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="429" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">REC</text>
-<rect class="hit" data-act="toast:Recording is a studio feature — coming with the station server." x="417" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<circle cx="429" cy="405" r="2" fill="#d22"/>
-<g id="key-0-play" class="tkey pressed" data-act="play" data-key="PLAY">
-<rect class="tkey-body" x="443" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="445" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="454" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">PLAY</text>
-<rect class="hit" data-act="play" x="442" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-0-rew" class="tkey" data-act="preset:-1" data-key="REW">
-<rect class="tkey-body" x="468" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="470" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="479" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">REW</text>
-<rect class="hit" data-act="preset:-1" x="467" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-0-ff" class="tkey" data-act="preset:+1" data-key="FF">
-<rect class="tkey-body" x="493" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="495" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="504" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">FF</text>
-<rect class="hit" data-act="preset:+1" x="492" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-0-stop" class="tkey" data-act="stop" data-key="STOP">
-<rect class="tkey-body" x="518" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="520" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="529" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">STOP</text>
-<rect class="hit" data-act="stop" x="517" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-0-pause" class="tkey" data-act="pause" data-key="PAUSE">
-<rect class="tkey-body" x="543" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="545" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="554" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">PAUSE</text>
-<rect class="hit" data-act="pause" x="542" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-1-rec" class="tkey" data-act="toast:Recording is a studio feature — coming with the station server." data-key="REC">
-<rect class="tkey-body" x="632" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="634" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="643" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">REC</text>
-<rect class="hit" data-act="toast:Recording is a studio feature — coming with the station server." x="631" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<circle cx="643" cy="405" r="2" fill="#d22"/>
-<g id="key-1-play" class="tkey" data-act="play" data-key="PLAY">
-<rect class="tkey-body" x="657" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="659" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="668" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">PLAY</text>
-<rect class="hit" data-act="play" x="656" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-1-rew" class="tkey" data-act="preset:-1" data-key="REW">
-<rect class="tkey-body" x="682" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="684" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="693" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">REW</text>
-<rect class="hit" data-act="preset:-1" x="681" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-1-ff" class="tkey" data-act="preset:+1" data-key="FF">
-<rect class="tkey-body" x="707" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="709" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="718" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">FF</text>
-<rect class="hit" data-act="preset:+1" x="706" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-1-stop" class="tkey" data-act="stop" data-key="STOP">
-<rect class="tkey-body" x="732" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="734" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="743" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">STOP</text>
-<rect class="hit" data-act="stop" x="731" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<g id="key-1-pause" class="tkey" data-act="pause" data-key="PAUSE">
-<rect class="tkey-body" x="757" y="394" width="22" height="18" rx="2" fill="url(#key)" stroke="#111"/><rect x="759" y="395" width="18" height="2" fill="#fff" opacity=".6"/>
-<text x="768" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#888">PAUSE</text>
-<rect class="hit" data-act="pause" x="756" y="392" width="24" height="28" fill="#000" opacity="0" role="button"/>
-</g>
-<rect x="578" y="398" width="44" height="12" rx="2" fill="#e0281a" filter="url(#glow)"/><text x="600" y="419" text-anchor="middle" font-family="Rajdhani" font-size="5" fill="#aaa">HI-SPEED DUB</text>
-<rect x="410" y="430" width="380" height="160" rx="4" fill="url(#chromeBar)" stroke="#000"/><rect x="415" y="435" width="370" height="150" rx="3" fill="#0a0a0b"/>
-<text x="600" y="448" text-anchor="middle" font-family="Rajdhani,Arial" font-weight="700" font-size="8" fill="#bbb" letter-spacing="1.5">8 BAND GRAPHIC EQUALIZER</text>
-<g class="slider" data-slider="eq0" data-x="516" data-y0="462" data-h="96" data-rest="0.78">
-<rect x="514" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="505" y1="462.0" x2="510" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="505" y1="474.0" x2="510" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="505" y1="486.0" x2="510" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="505" y1="498.0" x2="510" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="505" y1="510.0" x2="510" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="505" y1="522.0" x2="510" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="505" y1="534.0" x2="510" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="505" y1="546.0" x2="510" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="505" y1="558.0" x2="510" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq0" data-rest="0.78" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="507" y="478.12" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="507" y="476.12" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="507" y="482.12" width="18" height="2" fill="#e0281a"/><rect x="508" y="477.12" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="516" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">60</text>
-</g>
-<g class="slider" data-slider="eq1" data-x="540" data-y0="462" data-h="96" data-rest="0.7">
-<rect x="538" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="529" y1="462.0" x2="534" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="529" y1="474.0" x2="534" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="529" y1="486.0" x2="534" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="529" y1="498.0" x2="534" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="529" y1="510.0" x2="534" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="529" y1="522.0" x2="534" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="529" y1="534.0" x2="534" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="529" y1="546.0" x2="534" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="529" y1="558.0" x2="534" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq1" data-rest="0.7" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="531" y="485.8" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="531" y="483.8" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="531" y="489.8" width="18" height="2" fill="#e0281a"/><rect x="532" y="484.8" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="540" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">150</text>
-</g>
-<g class="slider" data-slider="eq2" data-x="564" data-y0="462" data-h="96" data-rest="0.52">
-<rect x="562" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="553" y1="462.0" x2="558" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="553" y1="474.0" x2="558" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="553" y1="486.0" x2="558" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="553" y1="498.0" x2="558" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="553" y1="510.0" x2="558" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="553" y1="522.0" x2="558" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="553" y1="534.0" x2="558" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="553" y1="546.0" x2="558" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="553" y1="558.0" x2="558" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq2" data-rest="0.52" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="555" y="503.08" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="555" y="501.08" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="555" y="507.08" width="18" height="2" fill="#e0281a"/><rect x="556" y="502.08" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="564" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">400</text>
-</g>
-<g class="slider" data-slider="eq3" data-x="588" data-y0="462" data-h="96" data-rest="0.45">
-<rect x="586" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="577" y1="462.0" x2="582" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="577" y1="474.0" x2="582" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="577" y1="486.0" x2="582" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="577" y1="498.0" x2="582" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="577" y1="510.0" x2="582" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="577" y1="522.0" x2="582" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="577" y1="534.0" x2="582" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="577" y1="546.0" x2="582" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="577" y1="558.0" x2="582" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq3" data-rest="0.45" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="579" y="509.79999999999995" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="579" y="507.79999999999995" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="579" y="513.8" width="18" height="2" fill="#e0281a"/><rect x="580" y="508.79999999999995" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="588" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">1K</text>
-</g>
-<g class="slider" data-slider="eq4" data-x="612" data-y0="462" data-h="96" data-rest="0.5">
-<rect x="610" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="601" y1="462.0" x2="606" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="601" y1="474.0" x2="606" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="601" y1="486.0" x2="606" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="601" y1="498.0" x2="606" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="601" y1="510.0" x2="606" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="601" y1="522.0" x2="606" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="601" y1="534.0" x2="606" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="601" y1="546.0" x2="606" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="601" y1="558.0" x2="606" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq4" data-rest="0.5" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="603" y="505.0" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="603" y="503.0" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="603" y="509.0" width="18" height="2" fill="#e0281a"/><rect x="604" y="504.0" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="612" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">2.4K</text>
-</g>
-<g class="slider" data-slider="eq5" data-x="636" data-y0="462" data-h="96" data-rest="0.6">
-<rect x="634" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="625" y1="462.0" x2="630" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="625" y1="474.0" x2="630" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="625" y1="486.0" x2="630" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="625" y1="498.0" x2="630" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="625" y1="510.0" x2="630" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="625" y1="522.0" x2="630" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="625" y1="534.0" x2="630" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="625" y1="546.0" x2="630" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="625" y1="558.0" x2="630" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq5" data-rest="0.6" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="627" y="495.4" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="627" y="493.4" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="627" y="499.4" width="18" height="2" fill="#e0281a"/><rect x="628" y="494.4" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="636" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">6K</text>
-</g>
-<g class="slider" data-slider="eq6" data-x="660" data-y0="462" data-h="96" data-rest="0.68">
-<rect x="658" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="649" y1="462.0" x2="654" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="649" y1="474.0" x2="654" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="649" y1="486.0" x2="654" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="649" y1="498.0" x2="654" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="649" y1="510.0" x2="654" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="649" y1="522.0" x2="654" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="649" y1="534.0" x2="654" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="649" y1="546.0" x2="654" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="649" y1="558.0" x2="654" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq6" data-rest="0.68" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="651" y="487.71999999999997" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="651" y="485.71999999999997" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="651" y="491.71999999999997" width="18" height="2" fill="#e0281a"/><rect x="652" y="486.71999999999997" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="660" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">10K</text>
-</g>
-<g class="slider" data-slider="eq7" data-x="684" data-y0="462" data-h="96" data-rest="0.72">
-<rect x="682" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="673" y1="462.0" x2="678" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="673" y1="474.0" x2="678" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="673" y1="486.0" x2="678" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="673" y1="498.0" x2="678" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="673" y1="510.0" x2="678" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="673" y1="522.0" x2="678" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="673" y1="534.0" x2="678" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="673" y1="546.0" x2="678" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="673" y1="558.0" x2="678" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq7" data-rest="0.72" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="675" y="483.88" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="675" y="481.88" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="675" y="487.88" width="18" height="2" fill="#e0281a"/><rect x="676" y="482.88" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="684" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">15K</text>
-</g>
-<line x1="502" y1="510" x2="692" y2="510" stroke="#e0281a" stroke-width=".6" opacity=".6"/>
-<g class="slider" data-slider="eq8" data-x="450" data-y0="462" data-h="96" data-rest="0.35">
-<rect x="448" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="439" y1="462.0" x2="444" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="439" y1="474.0" x2="444" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="439" y1="486.0" x2="444" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="439" y1="498.0" x2="444" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="439" y1="510.0" x2="444" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="439" y1="522.0" x2="444" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="439" y1="534.0" x2="444" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="439" y1="546.0" x2="444" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="439" y1="558.0" x2="444" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq8" data-rest="0.35" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="441" y="519.4" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="441" y="517.4" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="441" y="523.4" width="18" height="2" fill="#e0281a"/><rect x="442" y="518.4" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="450" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">MIC</text>
-</g>
-<g class="slider" data-slider="eq9" data-x="480" data-y0="462" data-h="96" data-rest="0.6">
-<rect x="478" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="469" y1="462.0" x2="474" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="469" y1="474.0" x2="474" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="469" y1="486.0" x2="474" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="469" y1="498.0" x2="474" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="469" y1="510.0" x2="474" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="469" y1="522.0" x2="474" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="469" y1="534.0" x2="474" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="469" y1="546.0" x2="474" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="469" y1="558.0" x2="474" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-eq9" data-rest="0.6" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="471" y="495.4" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="471" y="493.4" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="471" y="499.4" width="18" height="2" fill="#e0281a"/><rect x="472" y="494.4" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="480" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">ECHO</text>
-</g>
-<g class="slider" data-slider="balance" data-x="726" data-y0="462" data-h="96" data-rest="0.5">
-<rect x="724" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="715" y1="462.0" x2="720" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="715" y1="474.0" x2="720" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="715" y1="486.0" x2="720" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="715" y1="498.0" x2="720" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="715" y1="510.0" x2="720" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="715" y1="522.0" x2="720" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="715" y1="534.0" x2="720" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="715" y1="546.0" x2="720" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="715" y1="558.0" x2="720" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-balance" data-rest="0.5" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="717" y="505.0" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="717" y="503.0" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="717" y="509.0" width="18" height="2" fill="#e0281a"/><rect x="718" y="504.0" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="726" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">BAL</text>
-</g>
-<g class="slider" data-slider="volume" data-x="756" data-y0="462" data-h="96" data-rest="0.82">
-<rect x="754" y="462" width="4" height="96" rx="2" fill="#000" stroke="#333" stroke-width=".6"/>
-<line x1="745" y1="462.0" x2="750" y2="462.0" stroke="#666" stroke-width=".8"/>
-<line x1="745" y1="474.0" x2="750" y2="474.0" stroke="#666" stroke-width=".8"/>
-<line x1="745" y1="486.0" x2="750" y2="486.0" stroke="#666" stroke-width=".8"/>
-<line x1="745" y1="498.0" x2="750" y2="498.0" stroke="#666" stroke-width=".8"/>
-<line x1="745" y1="510.0" x2="750" y2="510.0" stroke="#666" stroke-width=".8"/>
-<line x1="745" y1="522.0" x2="750" y2="522.0" stroke="#666" stroke-width=".8"/>
-<line x1="745" y1="534.0" x2="750" y2="534.0" stroke="#666" stroke-width=".8"/>
-<line x1="745" y1="546.0" x2="750" y2="546.0" stroke="#666" stroke-width=".8"/>
-<line x1="745" y1="558.0" x2="750" y2="558.0" stroke="#666" stroke-width=".8"/>
-<g class="eq-cap" id="cap-volume" data-rest="0.82" data-y0="462" data-h="96" style="transform:translate(0px,0px)">
-<rect x="747" y="474.28000000000003" width="18" height="14" rx="2" fill="#000" opacity=".6" filter="url(#soft)"/>
-<rect x="747" y="472.28000000000003" width="18" height="14" rx="2" fill="url(#chrome)" stroke="#111"/><rect x="747" y="478.28000000000003" width="18" height="2" fill="#e0281a"/><rect x="748" y="473.28000000000003" width="16" height="2" fill="#fff" opacity=".7"/>
-</g>
-<text x="756" y="572" text-anchor="middle" font-family="Rajdhani" font-size="6.5" fill="#999">VOLUME</text>
-</g>
-<rect x="732" y="574" width="0" height="0"/>
-<rect x="422" y="566" width="0" height="0"/>
-<rect x="710" y="442" width="62" height="12" rx="2" fill="#e8742a"/><text x="741" y="451" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="8" fill="#111">BOOM BAP</text>
-<rect x="410" y="598" width="380" height="30" rx="3" fill="#0c0c0d" stroke="#000"/>
-<text x="422" y="617" font-family="Orbitron,Arial" font-size="7" fill="#777" letter-spacing="2">SUPER BASS · 3 WAY 6 SPEAKER</text>
-<rect x="642" y="602" width="142" height="22" rx="3" fill="url(#chromeBar)" stroke="#000"/><rect x="644" y="604" width="138" height="18" rx="2" fill="#0a0a0b"/>
-<image href="assets/et_head_static_64.png" x="647" y="603" width="20" height="20"/><image href="assets/et_text_for_head64.png" x="670" y="607" width="85.8" height="12"/>
-<rect x="90" y="638" width="40" height="10" rx="3" fill="#050505"/>
-<rect x="1080" y="638" width="40" height="10" rx="3" fill="#050505"/>
-<g clip-path="url(#bodyClip)" style="mix-blend-mode:screen;pointer-events:none"><rect x="14" y="62" width="1172" height="580" fill="#fff" filter="url(#noise)" opacity=".5"/></g>
-<line x1="399" y1="154" x2="425" y2="142" stroke="#fff" stroke-opacity="0.06" stroke-width=".6" pointer-events="none"/>
-<line x1="447" y1="102" x2="468" y2="91" stroke="#fff" stroke-opacity="0.06" stroke-width=".6" pointer-events="none"/>
-<line x1="110" y1="121" x2="130" y2="128" stroke="#fff" stroke-opacity="0.04" stroke-width=".6" pointer-events="none"/>
-<line x1="284" y1="421" x2="323" y2="424" stroke="#fff" stroke-opacity="0.05" stroke-width=".6" pointer-events="none"/>
-<line x1="1143" y1="96" x2="1178" y2="88" stroke="#fff" stroke-opacity="0.04" stroke-width=".6" pointer-events="none"/>
-<line x1="164" y1="243" x2="197" y2="232" stroke="#fff" stroke-opacity="0.06" stroke-width=".6" pointer-events="none"/>
-<line x1="758" y1="279" x2="781" y2="267" stroke="#fff" stroke-opacity="0.03" stroke-width=".6" pointer-events="none"/>
-<line x1="265" y1="451" x2="286" y2="447" stroke="#fff" stroke-opacity="0.07" stroke-width=".6" pointer-events="none"/>
-<line x1="547" y1="238" x2="579" y2="245" stroke="#fff" stroke-opacity="0.04" stroke-width=".6" pointer-events="none"/>
-<line x1="685" y1="364" x2="720" y2="373" stroke="#fff" stroke-opacity="0.05" stroke-width=".6" pointer-events="none"/>
-<line x1="1147" y1="136" x2="1168" y2="142" stroke="#fff" stroke-opacity="0.04" stroke-width=".6" pointer-events="none"/>
-<line x1="587" y1="92" x2="616" y2="100" stroke="#fff" stroke-opacity="0.06" stroke-width=".6" pointer-events="none"/>
-<line x1="1028" y1="246" x2="1058" y2="249" stroke="#fff" stroke-opacity="0.06" stroke-width=".6" pointer-events="none"/>
-<line x1="550" y1="540" x2="588" y2="539" stroke="#fff" stroke-opacity="0.07" stroke-width=".6" pointer-events="none"/>
-<line x1="99" y1="463" x2="124" y2="477" stroke="#fff" stroke-opacity="0.08" stroke-width=".6" pointer-events="none"/>
-<line x1="354" y1="286" x2="380" y2="272" stroke="#fff" stroke-opacity="0.06" stroke-width=".6" pointer-events="none"/>
-<line x1="222" y1="136" x2="231" y2="138" stroke="#fff" stroke-opacity="0.04" stroke-width=".6" pointer-events="none"/>
-<line x1="312" y1="289" x2="345" y2="274" stroke="#fff" stroke-opacity="0.06" stroke-width=".6" pointer-events="none"/>
-<line x1="656" y1="565" x2="688" y2="577" stroke="#fff" stroke-opacity="0.05" stroke-width=".6" pointer-events="none"/>
-<line x1="503" y1="271" x2="536" y2="288" stroke="#fff" stroke-opacity="0.04" stroke-width=".6" pointer-events="none"/>
-<line x1="231" y1="200" x2="246" y2="200" stroke="#fff" stroke-opacity="0.07" stroke-width=".6" pointer-events="none"/>
-<line x1="330" y1="72" x2="351" y2="69" stroke="#fff" stroke-opacity="0.06" stroke-width=".6" pointer-events="none"/>
-<line x1="1117" y1="457" x2="1141" y2="460" stroke="#fff" stroke-opacity="0.07" stroke-width=".6" pointer-events="none"/>
-<line x1="92" y1="574" x2="122" y2="586" stroke="#fff" stroke-opacity="0.08" stroke-width=".6" pointer-events="none"/>
-<line x1="477" y1="293" x2="489" y2="295" stroke="#fff" stroke-opacity="0.03" stroke-width=".6" pointer-events="none"/>
-<line x1="107" y1="187" x2="120" y2="185" stroke="#fff" stroke-opacity="0.03" stroke-width=".6" pointer-events="none"/>
-<rect id="skinTint" x="14" y="62" width="1172" height="580" rx="22" fill="#ff4d8a" opacity="0" style="mix-blend-mode:soft-light;pointer-events:none" pointer-events="none"/>
-</svg></div>
+<div class="rig">
 
-
-    <div class="np">
-      <div class="art" id="npArt"><img src="assets/dw_logo_white.png" width="48" height="48" alt=""></div>
-      <div class="meta">
-        <small id="npShow">AUTO DJ</small>
-        <b id="npTitle">Drumwork Radio</b>
-        <span id="npArtist">Underground hip hop · live 24/7</span>
-      </div>
-      <div class="lis"><b id="npLis">0</b><small>LISTENING</small></div>
-      <button class="recon" data-act="reconnect" type="button" aria-label="Reconnect the stream">↻<small>RECONNECT</small></button>
-    </div>
-    <p id="npStatus" class="np-status" role="status" hidden></p>
-    <p id="volReadout" class="vol" aria-live="polite">VOL 82%</p>
-    <div class="bar" role="group" aria-label="Player controls">
-      <button data-act="voldn" type="button" aria-label="Volume down">−</button>
-      <button data-act="play" class="big" type="button" aria-label="Play">
-        <svg viewBox="0 0 24 24" class="i-play"><path d="M7 5l12 7-12 7z"/></svg>
-        <svg viewBox="0 0 24 24" class="i-pause"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-      </button>
-      <button data-act="volup" type="button" aria-label="Volume up">+</button>
-      <button data-act="mute" class="t mute" type="button" aria-label="Mute">MUTE</button>
-      <button data-act="disp" class="t" type="button" aria-label="Change display">DISP</button>
-      <button data-act="type" class="t" type="button" aria-label="Change display type">TYPE</button>
-    </div>
-    <div class="pgrid" role="group" aria-label="Presets"></div>
-    <div class="skins" role="group" aria-label="Boombox skins"></div>
-    <p class="ex">EXAMPLE DATA — schedule, recent tracks and the listener globe are placeholders until the station server is live</p>
-
-    <section class="vdeck" id="vdeck" aria-label="Drumwork Music Group on YouTube">
-      <h2 class="vdeck-head"><span class="tg">F1</span> Videos</h2>
-      <div class="vdeck-face">
-        <div class="vdeck-screen">
-          <div id="ytplayer"></div>
+  <div class="col colA">
+    <!-- ═════════ PANEL 1 — RADIO PLAYER ═════════ -->
+    <section class="win" id="pPlayer" aria-label="Radio player">
+      <header class="titlebar">
+        <img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21">
+        <h2>RADIO PLAYER</h2>
+        <span class="tb-grip" aria-hidden="true"></span>
+        <button class="tb-btn" type="button" data-shade="pPlayer" aria-label="Collapse radio player" aria-expanded="true"><span data-px="min"></span></button>
+      </header>
+      <div class="win-body">
+        <div class="lcd-bezel">
+          <div class="lcd-glass" id="lcdWrap">
+            <canvas id="lcd" role="img" aria-label="Player display: elapsed time, now playing title and live spectrum analyzer"></canvas>
+            <div class="lcd-scan" aria-hidden="true"></div>
+            <div class="lcd-gloss" aria-hidden="true"></div>
+          </div>
         </div>
-        <p class="vdeck-caption">Uploads from <a id="ytLink" href="https://www.youtube.com/@drumworkmusicgroup" target="_blank" rel="noopener noreferrer">Drumwork Music Group</a> on YouTube. Playing a video pauses the radio.</p>
+        <p class="sr-only" id="lcdText" role="status" aria-live="polite"></p>
+
+        <div class="seekrow">
+          <span class="tm" id="tCur">0:00</span>
+          <input type="range" id="seek" class="rng seek" min="0" max="1000" value="0" step="1" aria-label="Seek" disabled>
+          <span class="tm" id="tDur">--:--</span>
+        </div>
+
+        <div class="transport" role="group" aria-label="Transport">
+          <button class="kb" type="button" id="bPrev" aria-label="Previous track"><span data-px="prev"></span></button>
+          <button class="kb kb-play" type="button" id="bPlay" aria-label="Play"><span class="ic-play" data-px="play"></span><span class="ic-pause" data-px="pause"></span></button>
+          <button class="kb" type="button" id="bPause" aria-label="Pause"><span data-px="pause"></span></button>
+          <button class="kb" type="button" id="bStop" aria-label="Stop"><span data-px="stop"></span></button>
+          <button class="kb" type="button" id="bNext" aria-label="Next track"><span data-px="next"></span></button>
+          <span class="gap" aria-hidden="true"></span>
+          <button class="kb kb-tog" type="button" id="bShuf" aria-pressed="false" aria-label="Shuffle"><span class="tx">SHUF</span></button>
+          <button class="kb kb-tog" type="button" id="bRep" aria-pressed="true" aria-label="Repeat"><span class="tx">REP</span></button>
+        </div>
+
+        <div class="mixrow">
+          <button class="kb kb-sm" type="button" id="bMute" aria-pressed="false" aria-label="Mute"><span class="ic-vol" data-px="vol"></span><span class="ic-mute" data-px="mute"></span></button>
+          <input type="range" id="vol" class="rng vol" min="0" max="100" value="80" step="1" aria-label="Volume">
+          <output class="readout" id="volOut" for="vol">80</output>
+          <span class="tgl-group" role="group" aria-label="Show or hide panels">
+            <button class="chip" type="button" data-toggle="pEq" aria-pressed="true">EQ</button>
+            <button class="chip" type="button" data-toggle="pList" aria-pressed="true">LIST</button>
+            <button class="chip" type="button" data-toggle="pVideo" aria-pressed="true">VID</button>
+          </span>
+        </div>
+
+        <div class="presets" id="presets" role="group" aria-label="Channel presets"></div>
+        <p class="fine" id="srcNote">Demo rotation: two local tracks. No live stream yet. Channels 2–5 are placeholders that play the same demo rotation.</p>
+      </div>
+    </section>
+
+    <div class="chains" aria-hidden="true"><i></i><i></i></div>
+
+    <!-- ═════════ VIDEO DECK (directly under the radio player) ═════════ -->
+    <section class="win" id="pVideo" aria-label="Video player">
+      <header class="titlebar">
+        <img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21">
+        <h2>VIDEO DECK</h2>
+        <span class="tb-grip" aria-hidden="true"></span>
+        <button class="tb-btn" type="button" data-shade="pVideo" aria-label="Collapse video deck" aria-expanded="true"><span data-px="min"></span></button>
+      </header>
+      <div class="win-body">
+        <div class="vbezel">
+          <div class="vscreen">
+            <div id="ytplayer"></div>
+            <div class="vnosig" id="vNoSig"><b>NO SIGNAL</b><small id="vNoSigMsg">loading video deck…</small></div>
+          </div>
+        </div>
+        <div class="vctrl">
+          <button class="kb kb-sm" type="button" id="vPrev" aria-label="Previous video"><span data-px="prev"></span></button>
+          <div class="vnow"><small id="vIdx">VIDEO</small><b id="vTitle">—</b></div>
+          <button class="kb kb-sm" type="button" id="vNext" aria-label="Next video"><span data-px="next"></span></button>
+        </div>
+        <ul class="vlist" id="vList" aria-label="Video list"></ul>
+        <p class="fine">Uploads from <a id="ytLink" href="https://www.youtube.com/@drumworkmusicgroup" target="_blank" rel="noopener noreferrer">Drumwork Music Group</a> on YouTube. Playing a video holds the radio; it resumes when the video pauses.</p>
       </div>
     </section>
   </div>
-</section>
+
+  <div class="col colB">
+    <!-- ═════════ PANEL 2 — EQUALIZER ═════════ -->
+    <section class="win" id="pEq" aria-label="Visualizer and equalizer">
+      <header class="titlebar">
+        <img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21">
+        <h2>VISUALIZER · EQ</h2>
+        <span class="tb-grip" aria-hidden="true"></span>
+        <button class="tb-btn" type="button" data-shade="pEq" aria-label="Collapse equalizer" aria-expanded="true"><span data-px="min"></span></button>
+      </header>
+      <div class="win-body">
+        <div class="vz-bezel">
+          <div class="vz-glass" id="vzWrap">
+            <canvas id="vz" role="img" aria-label="Beat visualizer driven by the live audio"></canvas>
+            <div class="vz-flash" id="vzFlash" aria-hidden="true"></div>
+            <div class="lcd-scan" aria-hidden="true"></div>
+            <div class="lcd-gloss" aria-hidden="true"></div>
+            <span class="vz-tag" id="vzTag">BARS</span>
+            <span class="vz-beat" id="vzBeat" aria-hidden="true"><i class="led"></i>BEAT</span>
+          </div>
+        </div>
+        <div class="vz-modes" id="vzModes" role="group" aria-label="Visualizer mode">
+          <button class="chip" type="button" data-vz="bars" aria-pressed="true">BARS</button>
+          <button class="chip" type="button" data-vz="scope" aria-pressed="false">SCOPE</button>
+          <button class="chip" type="button" data-vz="ring" aria-pressed="false">RING</button>
+          <button class="chip" type="button" data-vz="tunnel" aria-pressed="false">TUNNEL</button>
+          <button class="chip" type="button" data-vz="grid" aria-pressed="false">GRID</button>
+        </div>
+        <div class="eq-top">
+          <button class="chip chip-led" type="button" id="eqOn" aria-pressed="true"><i class="led"></i>ON</button>
+          <div class="menuwrap">
+            <button class="chip" type="button" id="eqPresetBtn" aria-haspopup="true" aria-expanded="false" aria-controls="eqMenu"><span id="eqPresetName">PRESETS</span> <span data-px="caret"></span></button>
+            <ul class="menu" id="eqMenu" role="menu" hidden></ul>
+          </div>
+          <button class="chip" type="button" id="eqReset">RESET</button>
+          <output class="readout wide" id="eqReadout" aria-live="off">FLAT</output>
+        </div>
+        <div class="curve-wrap"><canvas id="eqCurve" role="img" aria-label="Equalizer frequency response curve"></canvas></div>
+        <div class="eq-grid" id="eqGrid"></div>
+        <p class="fine" id="eqNote">Shapes the sound of whatever is playing. Starts flat.</p>
+      </div>
+    </section>
+
+    <div class="chains" aria-hidden="true"><i></i><i></i></div>
+
+    <!-- ═════════ PANEL 3 — JUST PLAYED ═════════ -->
+    <section class="win" id="pList" aria-label="Just played">
+      <header class="titlebar">
+        <img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21">
+        <h2>JUST PLAYED</h2>
+        <span class="tb-grip" aria-hidden="true"></span>
+        <button class="tb-btn" type="button" data-shade="pList" aria-label="Collapse just played list" aria-expanded="true"><span data-px="min"></span></button>
+      </header>
+      <div class="win-body">
+        <div class="pl-head">
+          <span class="readout wide" id="plCount">0 PLAYS</span>
+          <button class="chip" type="button" id="plClear">CLEAR</button>
+        </div>
+        <p class="example-tag" id="plExample" hidden>EXAMPLE DATA — placeholder rows. Real plays replace them as tracks change.</p>
+        <ol class="pl-list" id="plList" aria-label="Recently played tracks, newest first"></ol>
+      </div>
+    </section>
+  </div>
+
+</div>
 
 <div class="secs">
-  <section id="schedule" class="sec">
-    <h2><span class="tg">F2</span>Schedule</h2>
-    <p class="example-tag">EXAMPLE DATA</p>
-    <ul id="shows" class="list"></ul>
+  <section id="schedule" class="win win-flat" aria-label="Schedule">
+    <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>SCHEDULE</h2><span class="tb-grip" aria-hidden="true"></span></header>
+    <div class="win-body">
+      <p class="example-tag">EXAMPLE DATA — placeholder lineup until the station server exists</p>
+      <ul id="shows" class="shows"></ul>
+    </div>
   </section>
-  <section id="recent" class="sec">
-    <h2><span class="tg">F3</span>Recently played</h2>
-    <p class="example-tag">EXAMPLE DATA</p>
-    <ol id="recentList" class="list"></ol>
-  </section>
-  <section id="map" class="sec wide">
-    <h2><span class="tg">F4</span>Listening worldwide</h2>
-    <p class="example-tag">EXAMPLE DATA — listener dots are placeholders</p>
-    <figure class="atlas">
-      <figcaption>
-        <small>Drumwork Radio · Live Listener Globe</small>
-        <strong>The Drumwork World</strong>
-        <em>Every dot is somebody bumpin' with us right now</em>
-      </figcaption>
-      <div class="globe" role="img" aria-label="Globe showing example listener locations">
-        <div class="earth"></div>
-        <div class="plate"><b id="mapNow">—</b><small>listening now</small><span id="mapCountries"></span></div>
-      </div>
-    </figure>
-  </section>
-  <section id="socials" class="sec wide">
-    <h2><span class="tg">F5</span>Follow</h2>
-    <div id="socialLinks" class="socials"></div>
+  <section id="socials" class="win win-flat" aria-label="Follow">
+    <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>FOLLOW</h2><span class="tb-grip" aria-hidden="true"></span></header>
+    <div class="win-body"><div id="socialLinks" class="socials"></div></div>
   </section>
 </div>
 </main>
 
 <footer class="foot">
-  <img src="assets/dw_logo_white.png" width="28" height="28" alt="">
+  <img src="assets/kndrx-pixel-mini.png" width="78" height="21" alt="KNDRX" class="px">
   <span>© Drumwork Radio · Drumwork Music Group</span>
   <span class="et">
+    <small>Player by</small>
     <img src="assets/et_head_static_64.png" alt="">
     <img class="ett" src="assets/et_text_for_head64.png" alt="E.T.TATTOO">
-    <small>Player by</small>
   </span>
 </footer>
 
-<div id="mini" class="mini" aria-label="Mini player">
-  <div class="mini-art" id="miniArt"><img src="assets/dw_logo_white.png" width="34" height="34" alt=""></div>
-  <div class="mini-t"><b id="miniTitle">Drumwork Radio</b><span id="miniArtist">Live 24/7</span></div>
-  <button data-act="reconnect" class="mini-k" type="button" aria-label="Reconnect stream">↻</button>
-  <button data-act="play" class="mini-k play" type="button" aria-label="Play or pause">
-    <svg viewBox="0 0 24 24" class="i-play"><path d="M7 5l12 7-12 7z"/></svg>
-    <svg viewBox="0 0 24 24" class="i-pause"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-  </button>
-</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<audio id="stream" class="dw-audio" playsinline webkit-playsinline preload="none" crossorigin="anonymous"></audio>
+<audio id="audio" class="dw-audio" playsinline webkit-playsinline preload="none" crossorigin="anonymous"></audio>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/player.js"></script>
