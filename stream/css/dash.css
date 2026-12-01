@@ -87,16 +87,20 @@ fieldset.days legend{padding:0;margin-bottom:4px;font-family:var(--px);font-size
 .items>li.empty{display:block;color:hsl(calc(var(--ph) - 6) calc(30.3% * var(--ps)) calc(43.3% + var(--pl)));font-size:18px;min-height:0}
 .items>li.off .t b{color:hsl(calc(var(--ph) - 5) calc(26% * var(--ps)) calc(48.2% + var(--pl)));text-decoration:line-through}
 /* week timeline */
-.week{display:grid;gap:5px}
-.week .row{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center}
+.week{display:grid;gap:5px;min-width:0}
+.week .row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:center;min-width:0}
 .week .dn{font-family:var(--px);font-size:8px;color:var(--steel);letter-spacing:0}
-.week .bar{position:relative;height:30px;background:repeating-linear-gradient(90deg,hsl(calc(var(--ah)) calc(100% * var(--as)) calc(60.4% + var(--al)) / 0.1) 0 1px,transparent 1px 25%),linear-gradient(hsl(calc(var(--bh) - 10) calc(80% * var(--bs)) calc(3.9% + var(--bl))),hsl(calc(var(--bh) - 13) calc(77.1% * var(--bs)) calc(6.9% + var(--bl))));box-shadow:inset 0 2px 4px #000,inset 0 0 0 1px #000,inset 0 0 0 2px hsl(calc(var(--ph) - 1) calc(49.6% * var(--ps)) calc(22.5% + var(--pl)))}
-.week .seg{position:absolute;top:3px;bottom:3px;padding:0;border:0;cursor:pointer;overflow:hidden;font-family:var(--px);font-size:7px;color:hsl(calc(var(--bh) - 21) calc(100% * var(--bs)) calc(5.5% + var(--bl)));text-align:left;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,calc(0.35*var(--bevel))),0 0 0 1px #000}
-.week .seg span{padding:0 3px;pointer-events:none}
-.scale{display:grid;grid-template-columns:34px 1fr;gap:6px;margin-top:2px}
-.scale::before{content:''}
-.scale{font-family:var(--px);font-size:7px;color:hsl(calc(var(--ph) - 5) calc(26% * var(--ps)) calc(48.2% + var(--pl)))}
-.scale{display:flex;justify-content:space-between;padding-left:40px}
+.week .bar{position:relative;height:30px;min-width:0;overflow:hidden;background:repeating-linear-gradient(90deg,hsl(calc(var(--ah)) calc(100% * var(--as)) calc(60.4% + var(--al)) / 0.1) 0 1px,transparent 1px 25%),linear-gradient(hsl(calc(var(--bh) - 10) calc(80% * var(--bs)) calc(3.9% + var(--bl))),hsl(calc(var(--bh) - 13) calc(77.1% * var(--bs)) calc(6.9% + var(--bl))));box-shadow:inset 0 2px 4px #000,inset 0 0 0 1px #000,inset 0 0 0 2px hsl(calc(var(--ph) - 1) calc(49.6% * var(--ps)) calc(22.5% + var(--pl)))}
+.week .seg{position:absolute;top:3px;bottom:3px;padding:0;border:0;cursor:pointer;overflow:hidden;max-width:100%;box-sizing:border-box;font-family:var(--px);font-size:7px;color:hsl(calc(var(--bh) - 21) calc(100% * var(--bs)) calc(5.5% + var(--bl)));text-align:left;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,calc(0.35*var(--bevel))),0 0 0 1px #000}
+.week .seg span{display:block;max-width:100%;overflow:hidden;box-sizing:border-box;padding:0 3px;pointer-events:none}
+.scale{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:center;margin-top:2px;min-width:0;font-family:var(--px);font-size:7px;color:hsl(calc(var(--ph) - 5) calc(26% * var(--ps)) calc(48.2% + var(--pl)))}
+.scale .ticks{position:relative;height:1.1em;min-width:0}
+.scale .ticks span{position:absolute;top:0;white-space:nowrap;transform:translateX(-50%)}
+.scale .ticks span:nth-child(1){left:0;transform:none}
+.scale .ticks span:nth-child(2){left:25%}
+.scale .ticks span:nth-child(3){left:50%}
+.scale .ticks span:nth-child(4){left:75%}
+.scale .ticks span:nth-child(5){left:100%;transform:translateX(-100%)}
 /* stats + chart */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
