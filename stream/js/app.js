@@ -114,7 +114,7 @@
       else b.textContent = connected ? 'DRAFT' : 'DEMO';
     });
     const on = ok && status.onAir === true;
-    $('#airPill').classList.toggle('live', on && !sim); $('#airPill').classList.toggle('sim', on && sim);
+    $('#airPill').classList.toggle('live', on && !sim); $('#airPill').classList.toggle('sim', on && sim); $('#airPill').classList.toggle('off', !(on));
     $('#airText').textContent = sim ? (on ? 'SIM ON AIR · DEMO' : 'SIM OFF AIR · DEMO') : on ? 'ON AIR' : (ok ? 'OFF AIR' : 'OFF AIR · DEMO');
     const sign = $('#sign'); sign.classList.toggle('live', on && !sim); sign.classList.toggle('sim', on && sim);
     $('#signText').textContent = sim ? (on ? 'SIM ON AIR' : 'SIM OFF AIR') : on ? 'ON AIR' : 'OFF AIR';

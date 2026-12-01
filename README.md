@@ -35,8 +35,9 @@ Fonts (Silkscreen, VT323, Press Start 2P) are self-hosted under the SIL Open Fon
 The slow auto-swipe carousel uses Instagram's official post embeds (`https://www.instagram.com/p/<code>/embed/`). Nothing is downloaded or re-hosted, and there is no Instagram login. To change posts, edit the shortcode list `conway.posts` in `js/data.js` (the code is the part of a post link after `/p/`). The list is a snapshot, it does not update on its own.
 
 ## Stream control page (`stream/`)
-- Laid out like the Lowride control room (header bar, slide-out STATION / SYSTEM menu, Library first) in the Drum Work look.
-- The Lowride control room's own front-end logic is ported into `stream/lr/` by `tools/port-lowride.py` (studio + GO LIVE, AI host card, voice FX, sound pads, group chat, manager + pixel room, videos, library table + uploads, world map). See `stream/PARITY.md`.
+- Laid out and **skinned like the Lowride control room** (metal plates, Rajdhani/Orbitron/Inter type, cap buttons, LCD readouts, 44px tap targets). The main site and `/studio/` keep the Drum Work dungeon-blue look. `theme.json` can recolor the stream accent (`--accent` / `--accent2`); LRL typography and contrast win if they disagree.
+- To go back to the dungeon-blue stream skin: `git checkout backup-before-lrl-skin-2026-12-01` (then restore that tree on `main` if you want it live again).
+- The Lowride control room's own front-end logic is ported into `stream/lr/` by `tools/port-lowride.py` (studio + GO LIVE, AI host card, voice FX, sound pads, group chat, manager + pixel room, videos, library table + uploads, world map). Skin: `stream/css/lrl-core.css` + `lrl-adapt.css`. See `stream/PARITY.md`.
 - With no `API_BASE` everything runs as a labeled DEMO; nothing broadcasts. Routes: `stream/API-CONTRACT.md`. Server pieces: `stream/SERVER-PACKAGE.md`.
 - Station identity is config-only (`theme.json` + `stream/config.js` → `IDENTITY`); to reuse for another station see `stream/REUSE-FOR-JLR.md`.
 

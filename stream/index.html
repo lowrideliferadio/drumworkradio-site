@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="lrl-skin">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Station Control — Drumwork Radio (DEMO · NOT CONNECTED)</title>
-<meta name="theme-color" content="#050c1a">
+<meta name="theme-color" content="#07080a">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="icon" href="assets/favicon-48.png" sizes="48x48">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -13,28 +13,45 @@
 <link rel="stylesheet" href="css/dash.css">
 <link rel="stylesheet" href="css/pro.css">
 <link rel="stylesheet" href="css/lr-layout.css">
-<link rel="stylesheet" href="css/lr-skin.css">
+<link rel="stylesheet" href="css/lrl-core.css">
+<link rel="stylesheet" href="css/lrl-adapt.css">
 <script src="js/theme.js" data-theme-url="../theme.json"></script>
 </head>
 <body class="dash">
 <a class="skip" href="#content">Skip to controls</a>
 <div class="dungeon" aria-hidden="true"><div class="d-bricks"></div><div class="d-fog"></div><div class="d-torchlight l"></div><div class="d-torchlight r"></div><div class="d-vignette"></div></div>
 
-<header class="dtop lrtop">
+<header class="top plate dtop lrtop">
+  <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
   <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="side"><span></span><span></span><span></span></button>
-  <div class="brand"><img class="dlogo" src="assets/kndrx-logo-white.png" alt="KNDRX" width="1004" height="275"><div class="dtitle"><b>DRUM WORK RADIO</b><span>BROADCASTER · CLOUD</span></div></div>
-  <div class="hdr-box hdr-onair airpill" id="airPill" role="status"><i class="led" aria-hidden="true"></i><div><span class="hk" id="airText">OFF AIR · DEMO</span><span class="hs" id="airSrc">AUTODJ</span></div></div>
-  <div class="hdr-box hdr-np"><span class="hk">NOW PLAYING · <span id="npShow">DRUM WORK RADIO</span></span><b id="hdrNpT">—</b><span class="hs" id="hdrNpA"></span></div>
-  <a class="hdr-box hdr-lis" id="lisBox" href="#listeners" title="Listeners — open the world map"><span class="hk"><i class="pulse-dot"></i>LISTENERS</span><b id="hdrLis">0</b></a>
+  <div class="brand">
+    <div class="logo"><img class="dlogo" src="assets/kndrx-logo-white.png" alt="KNDRX" width="1004" height="275"></div>
+    <div><div class="word">DRUMWORK RADIO</div><div class="sub">BROADCASTER · CLOUD</div></div>
+  </div>
+  <div class="lcd hdr-lcd onair off" id="airPill" role="status">
+    <div style="display:flex;align-items:center;gap:10px"><span class="bulb" aria-hidden="true"></span>
+      <div><div class="digits" id="airText">OFF AIR · DEMO</div><div class="k" id="airSrc">AUTODJ</div></div>
+    </div>
+  </div>
+  <div class="lcd hdr-lcd np">
+    <div class="k glow-c">NOW PLAYING · <span id="npShow">DRUMWORK RADIO</span></div>
+    <div class="t glow-c" id="hdrNpT">—</div>
+    <div class="a" id="hdrNpA"></div>
+  </div>
+  <a class="lcd amber hdr-lcd lisbox" id="lisBox" href="#listeners" title="Listeners — open the world map">
+    <div class="k glow-a"><i class="pulse-dot"></i>LISTENERS</div>
+    <div class="digits glow-a" id="hdrLis">0</div>
+  </a>
 </header>
 
 <div class="demo-bar" id="demoBar" role="status"></div>
 
 <div class="shell">
   <div class="nav-backdrop" id="navBackdrop" hidden></div>
-  <nav class="side lrnav" aria-label="Control sections" id="side">
-    <button type="button" class="nav-close" id="navClose" aria-label="Close menu">✕ CLOSE</button>
-    <div class="grp">STATION</div>
+  <nav class="side plate dark lrnav" aria-label="Control sections" id="side">
+    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+    <button type="button" class="nav-close" id="navClose" aria-label="Close menu">✕ Close</button>
+    <div class="grp silk">STATION</div>
     <button type="button" data-tab="onair" class="nav-onair"><i class="led"></i>ON AIR STUDIO</button>
     <button type="button" data-tab="library"><i class="led"></i>LIBRARY</button>
     <button type="button" data-tab="live"><i class="led"></i>LIVE CONTROL</button>
@@ -45,7 +62,7 @@
     <button type="button" data-tab="events"><i class="led"></i>SCHEDULED EVENTS</button>
     <button type="button" data-tab="group" class="subnav"><i class="led"></i>↳ GROUP CHAT <b class="nbadge" id="snNavBadge"></b></button>
     <button type="button" data-tab="manager" class="subnav"><i class="led"></i>↳ MANAGER</button>
-    <div class="grp">SYSTEM</div>
+    <div class="grp silk">SYSTEM</div>
     <button type="button" data-tab="listeners"><i class="led"></i>LISTENERS</button>
     <button type="button" data-tab="health"><i class="led"></i>HEALTH</button>
     <button type="button" data-tab="widgets"><i class="led"></i>WIDGETS</button>
@@ -132,7 +149,7 @@
     <!-- ───────── LIBRARY ───────── -->
     <!-- views for LIVE, BOSS, CLOCKS, LIBRARY, HOSTS, ADS, HEALTH, WIDGETS are built by js/pro-*.js (see PARITY.md) -->
 
-    <!-- ───────── STUDIO · CREW · VIDEOS · BOSS MANAGER: ported from the Lowride control room by tools/port-lowride.py (logic), re-skinned by css/lr-skin.css ───────── -->
+    <!-- ───────── STUDIO · CREW · VIDEOS · BOSS MANAGER: ported from the Lowride control room by tools/port-lowride.py (logic), skinned with the Lowride control-room CSS (css/lrl-core.css) ───────── -->
     <section class="view" id="v-studio" hidden aria-label="On air studio and AI host">
       <article class="win lr-win"><header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>ON AIR STUDIO · AI HOST</h2><span class="tb-grip"></span><span class="badge nc" data-badge>NOT CONNECTED</span></header><div class="win-body">
 <!-- LR:studio -->

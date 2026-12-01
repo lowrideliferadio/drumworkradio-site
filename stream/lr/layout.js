@@ -1,4 +1,4 @@
-/* Drum Work Radio — Lowride control-room layout on the DW look:
+/* Drum Work Radio — Lowride control-room layout and skin:
    header (menu button, logo + name + BROADCASTER · CLOUD, ON AIR light, NOW PLAYING strip, LISTENERS),
    slide-out STATION / SYSTEM menu, and the page split (Separation Rules and Scheduled Events get their own pages). */
 (function () {
@@ -27,10 +27,15 @@
   function identity() {
     const I = (window.DW_STATION || {}).IDENTITY || {}, th = (window.DW_THEME && DW_THEME.get && DW_THEME.get().text) || {};
     const name = I.NAME || th.stationName || 'Station';
-    const b = $('.lrtop .dtitle b'); if (b) b.textContent = name.toUpperCase();
-    const sub = $('.lrtop .dtitle span'); if (sub && I.SUBLINE) sub.textContent = I.SUBLINE;
+    const b = $('.lrtop .word') || $('.lrtop .dtitle b'); if (b) b.textContent = name.toUpperCase();
+    const sub = $('.lrtop .sub') || $('.lrtop .dtitle span'); if (sub && I.SUBLINE) sub.textContent = I.SUBLINE;
     const ns = $('#npShow'); if (ns) ns.textContent = name.toUpperCase();
-    if (I.LOGO) { const l = $('.lrtop .dlogo'); if (l) { l.src = I.LOGO; l.alt = I.LOGO_ALT || name; } }
+    if (I.LOGO) { const l = $('.lrtop .logo img') || $('.lrtop .dlogo'); if (l) { l.src = I.LOGO; l.alt = I.LOGO_ALT || name; } }
+    try {
+      const c = (window.DW_THEME && DW_THEME.get && DW_THEME.get().colors) || {};
+      if (c.accent) document.documentElement.style.setProperty('--accent', c.accent);
+      if (c.glow || c.lcd) document.documentElement.style.setProperty('--accent2', c.glow || c.lcd);
+    } catch (e) {}
     if (I.LOGO_MINI) $$('img.tb-logo').forEach((im) => { if (im.getAttribute('src') !== I.LOGO_MINI) im.src = I.LOGO_MINI; });
     document.title = document.title.replace(/—\s*[^(]+\(/, '— ' + name + ' (');
     /* ported labels say Host One / Host Two and the station name: swap in this station's names */
