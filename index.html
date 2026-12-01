@@ -43,7 +43,7 @@
   </div>
   <nav aria-label="Sections">
     <a href="#main">Player</a>
-    <a href="#schedule">Schedule</a>
+    <a href="#conway">Conway</a>
     <a href="#socials">Follow</a>
   </nav>
 </header>
@@ -198,14 +198,24 @@
 
 </div>
 
-<div class="secs">
-  <section id="schedule" class="win win-flat" aria-label="Schedule">
-    <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>SCHEDULE</h2><span class="tb-grip" aria-hidden="true"></span></header>
-    <div class="win-body">
-      <p class="example-tag">EXAMPLE DATA — placeholder lineup until the station server exists</p>
-      <ul id="shows" class="shows"></ul>
+<section id="conway" class="win win-flat conway" aria-roledescription="carousel" aria-label="Conway on Instagram">
+  <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>CONWAY · @WHOISCONWAY</h2><span class="tb-grip" aria-hidden="true"></span></header>
+  <div class="win-body">
+    <div class="cv" id="cv">
+      <div class="ctrack" id="ctrack" aria-live="off"></div>
     </div>
-  </section>
+    <div class="cctl" role="group" aria-label="Carousel controls">
+      <button class="kb kb-sm" type="button" id="cPrev" aria-label="Previous post"><span data-px="prev"></span></button>
+      <div class="cdots" id="cdots" role="tablist" aria-label="Choose a post"></div>
+      <button class="kb kb-sm" type="button" id="cNext" aria-label="Next post"><span data-px="next"></span></button>
+      <button class="kb kb-sm kb-tog" type="button" id="cPause" aria-pressed="false" aria-label="Pause auto-advance"><span class="ic-pause" data-px="pause"></span><span class="ic-play" data-px="play"></span></button>
+    </div>
+    <p class="fine" id="cStatus">Slow auto-advance · swipe or drag to browse · tap a post to interact with it.</p>
+    <p class="credit">Photos by <a id="cCredit" href="https://www.instagram.com/whoisconway/" target="_blank" rel="noopener noreferrer">@whoisconway</a> on Instagram. Shown with Instagram’s official embeds — nothing is copied or re-hosted, and all posts belong to their owners.</p>
+  </div>
+</section>
+
+<div class="secs">
   <section id="socials" class="win win-flat" aria-label="Follow">
     <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>FOLLOW</h2><span class="tb-grip" aria-hidden="true"></span></header>
     <div class="win-body"><div id="socialLinks" class="socials"></div></div>
@@ -225,8 +235,10 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <audio id="audio" class="dw-audio" playsinline webkit-playsinline preload="none" crossorigin="anonymous"></audio>
+<script src="stream/config.js"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/player.js"></script>
+<script src="js/carousel.js"></script>
 </body>
 </html>

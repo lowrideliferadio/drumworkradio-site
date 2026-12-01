@@ -6,6 +6,13 @@
   'use strict';
   const C = window.DW || {};
   const D = window.DW_DATA || {};
+  const ST = window.DW_STATION || {};
+  /* Live mode: only when stream/config.js has a STREAM_URL AND STATION_IS_LIVE === true.
+     Otherwise the player keeps playing the owner tracks (OFF AIR · DEMO). */
+  const LIVE_READY = !!(ST.STATION_IS_LIVE && ST.STREAM_URL);
+  if (LIVE_READY && C.presets) {
+    C.presets = C.presets.map((p) => p.id === 'P1' ? { id: 'P1', name: 'LIVE', sub: 'Drumwork', source: 'stream', url: ST.STREAM_URL, statusUrl: ST.STATUS_URL, live: true, kbps: 128, khz: 44.1, channels: 2 } : p);
+  }
   const TRACKS = (D.tracks && D.tracks.length ? D.tracks : (C.tracks || [])).slice();
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -122,7 +129,7 @@
   function loadStream() {
     const p = curPreset();
     S.source = 'stream'; S.streamNP = null; S.error = '';
-    audio.src = p.url || C.STREAM_URL; S.playKey++; S.loggedKey = null; renderMeta();
+    audio.src = p.url || ST.STREAM_URL; S.playKey++; S.loggedKey = null; renderMeta();
   }
   async function play() {
     ensureGraph();
@@ -193,12 +200,12 @@
   function nowInfo() {
     if (S.source === 'stream') {
       const p = curPreset(); const np = S.streamNP;
-      return { title: np ? np.title : (p.name + ' TEST STREAM'), artist: np ? np.artist : 'OFF-SITE TEST', kbps: p.kbps, khz: p.khz, ch: p.channels || 2, stream: true };
+      return { title: np ? np.title : (p.live ? 'DRUMWORK RADIO LIVE' : p.name + ' TEST STREAM'), artist: np ? np.artist : (p.live ? 'ON AIR' : 'OFF-SITE TEST'), kbps: p.kbps, khz: p.khz, ch: p.channels || 2, stream: true, live: !!p.live };
     }
     const t = curTrack();
     return { title: t.title, artist: t.artist, kbps: t.kbps, khz: t.khz, ch: t.channels || 2, stream: false };
   }
-  const isLive = () => !!C.STATION_IS_LIVE && S.source === 'stream' && !(curPreset().id === 'P6');
+  const isLive = () => LIVE_READY && S.source === 'stream' && !!curPreset().live;
   function airLabel() {
     if (isLive()) return 'ON AIR';
     return S.source === 'stream' ? 'TEST STREAM · OFF-SITE' : 'OFF AIR · DEMO';
@@ -207,7 +214,7 @@
     const i = nowInfo();
     const air = $('#airPill'); if (air) { air.classList.toggle('live', isLive()); $('#airText').textContent = airLabel(); }
     const sn = $('#srcNote');
-    if (sn) sn.textContent = S.source === 'stream'
+    if (sn) sn.textContent = isLive() ? 'Live Drumwork stream. Seek is unavailable on a live stream; prev/next switch channels.' : S.source === 'stream'
       ? 'Off-site test stream (not Drumwork programming). Seek is unavailable on streams; prev/next switch channels.'
       : 'Demo rotation: owner tracks + two demo tracks. No live stream yet. Channels 2–5 are placeholders that play the same rotation.';
     lcd.marquee = null; renderDuration();
@@ -233,7 +240,7 @@
   }
   function updateBanner() {
     const b = $('#testBanner'); if (!b) return;
-    if (S.source !== 'stream') { b.hidden = true; return; }
+    if (S.source !== 'stream' || curPreset().live) { b.hidden = true; return; }
     const link = C.TEST_STREAM_LINK ? ' Listen at <a href="' + esc(C.TEST_STREAM_LINK) + '" target="_blank" rel="noopener">' + esc(C.TEST_STREAM_LINK_LABEL || 'source') + '</a>.' : '';
     b.querySelector('.msg').innerHTML = esc(C.TEST_STREAM_CREDIT || 'Temporary test stream') + '.' + link + ' This channel is a stand-in until the Drumwork stream is live.';
     b.hidden = false;
@@ -247,7 +254,7 @@
     if (S.loggedKey === key) return;
     S.loggedKey = key;
     const i = nowInfo();
-    pushPlay(i.title, i.artist, i.stream ? 'stream' : 'demo');
+    pushPlay(i.title, i.artist, i.live ? 'live' : (i.stream ? 'stream' : 'demo'));
   }
   function pushPlay(title, artist, kind) {
     if (jp[0] && jp[0].title === title && Date.now() - jp[0].t < 4000) return;
@@ -264,7 +271,7 @@
     }
     ex.hidden = !!jp.length;
     $('#plCount').textContent = jp.length ? jp.length + (jp.length === 1 ? ' PLAY' : ' PLAYS') + ' · THIS DEVICE' : 'EXAMPLE DATA';
-    ol.innerHTML = rows.length ? rows.map((r, i) => '<li class="' + (r.ex ? 'ex' : '') + (i === 0 && !r.ex ? ' now' : '') + '"><span class="n">' + (i + 1) + '</span><span class="tt"><b>' + esc(r.title) + '</b><span>' + esc(r.artist) + (r.kind === 'stream' ? ' · test stream' : '') + '</span></span><time>' + esc(r.time) + '</time></li>').join('')
+    ol.innerHTML = rows.length ? rows.map((r, i) => '<li class="' + (r.ex ? 'ex' : '') + (i === 0 && !r.ex ? ' now' : '') + '"><span class="n">' + (i + 1) + '</span><span class="tt"><b>' + esc(r.title) + '</b><span>' + esc(r.artist) + (r.kind === 'stream' ? ' · test stream' : r.kind === 'live' ? ' · live' : '') + '</span></span><time>' + esc(r.time) + '</time></li>').join('')
       : '<li class="empty">Nothing played yet.</li>';
   }
 
@@ -384,7 +391,7 @@
     drawGlyph(ctx, playing ? 'play' : (S.wantPlay && !S.error ? 'pause' : (elapsed() > 0.5 ? 'pause' : 'stop')), W - 10, y);
     // marquee strip
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(3, 29, W - 6, 11); ctx.fillStyle = 'rgba(53,224,255,.18)'; ctx.fillRect(3, 29, W - 6, 1); ctx.fillRect(3, 39, W - 6, 1);
-    let line = S.error ? S.error : (info.title + (info.artist ? ' - ' + info.artist : '')).toUpperCase() + '  ***  ' + (S.source === 'stream' ? 'OFF-SITE TEST STREAM' : 'OFF AIR - DEMO ROTATION') + '  ***  ';
+    let line = S.error ? S.error : (info.title + (info.artist ? ' - ' + info.artist : '')).toUpperCase() + '  ***  ' + (S.source === 'stream' ? (isLive() ? 'ON AIR - LIVE' : 'OFF-SITE TEST STREAM') : 'OFF AIR - DEMO ROTATION') + '  ***  ';
     if (S.buffering && playing) line = 'BUFFERING...  ' + line;
     if (S.heldForVideo) line = 'VIDEO PLAYING - RADIO HELD  ***  ' + line;
     if (!lcd.marquee || lcd.marquee.line !== line) lcd.marquee = { line, m: textMask(line, '8px Silkscreen', 'rgb(191,248,255)') };
@@ -695,21 +702,28 @@
   }
 
   /* ───────────────────────── stream metadata (test stream only) ───────────────────────── */
+  function parseNP(d) {
+    const s = d && d.results && d.results[0];                    // KEXP plays API
+    if (s && (s.song || s.title)) return { title: s.song || s.title, artist: s.artist || '' };
+    const root = d && d.icestats; let src = root && root.source; if (Array.isArray(src)) src = src[0]; // Icecast status-json.xsl
+    if (src && (src.title || src.yp_currently_playing)) {
+      let t = src.title || src.yp_currently_playing, a = src.artist || '';
+      if (!a && t.indexOf(' - ') > 0) { const p = t.split(' - '); a = p.shift(); t = p.join(' - '); }
+      return { title: t, artist: a };
+    }
+    return null;
+  }
   async function pollNP() {
-    if (S.source !== 'stream' || !C.STATUS_URL) return;
+    const url = S.source === 'stream' && curPreset().statusUrl; if (!url) return;
     try {
-      const r = await fetch(C.STATUS_URL, { cache: 'no-store' }); if (!r.ok) return;
-      const d = await r.json(), s = d && d.results && d.results[0];
-      if (s && (s.song || s.title)) {
-        const t = s.song || s.title, a = s.artist || '';
-        if (!S.streamNP || S.streamNP.title !== t) { S.streamNP = { title: t, artist: a }; lcd.marquee = null; if (S.playing) pushPlay(t, a, 'stream'); }
-      }
+      const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) return;
+      const np = parseNP(await r.json());
+      if (np && (!S.streamNP || S.streamNP.title !== np.title)) { S.streamNP = np; lcd.marquee = null; if (S.playing) pushPlay(np.title, np.artist, curPreset().live ? 'live' : 'stream'); }
     } catch (e) {}
   }
 
   /* ───────────────────────── schedule + socials ───────────────────────── */
   function renderStatic() {
-    $('#shows').innerHTML = (D.schedule || []).map((s) => '<li class="' + (s.live ? 'live' : '') + '"><span class="tm2">' + esc(s.time) + '</span><div><b>' + esc(s.name) + '</b><span>' + esc(s.host) + ' · ' + esc(s.range) + '</span></div></li>').join('');
     $('#socialLinks').innerHTML = (C.socials || []).map((s) => s.url
       ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.label) + '<small>' + esc(s.handle) + '</small></a>'
       : '<a aria-disabled="true" tabindex="-1">' + esc(s.label) + '<small>coming soon</small></a>').join('');
@@ -770,7 +784,8 @@
   }
   function init() {
     hydrateIcons(document); renderStatic(); renderPresets(); renderJP(); buildEQ(); wire(); setVizMode(vz.mode); initYouTube();
-    if (TRACKS.length) { audio.src = TRACKS[0].src; S.idx = 0; audio.preload = 'metadata'; }
+    if (LIVE_READY) { S.source = 'stream'; S.presetId = 'P1'; audio.preload = 'none'; }
+    else if (TRACKS.length) { audio.src = TRACKS[0].src; S.idx = 0; audio.preload = 'metadata'; }
     renderMeta(); updateBanner();
     const go = () => { onResize(); requestAnimationFrame(frame); };
     const fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('8px Silkscreen'), document.fonts.load('16px VT323')]).catch(() => {}) : Promise.resolve();

@@ -16,16 +16,8 @@ window.DW = {
     { id: 't2', title: 'Drumwork Track 2', artist: 'Drumwork', src: 'audio/track02.mp3', kbps: 140, khz: 44.1, channels: 2 }
   ],
 
-  /* Flip to true ONLY when STREAM_URL points at the real Drumwork station.
-     While false, the player shows OFF AIR / DEMO and the ON AIR light stays dark. */
-  STATION_IS_LIVE: false,
-
-  /* Optional live stream (not the default). Used by the KEXP test preset. */
-  STREAM_URL: 'https://kexp-mp3-128.streamguys1.com/kexp128.mp3',
-  STREAM_FALLBACKS: [],
-  STATUS_URL: 'https://api.kexp.org/v2/plays/?format=json&limit=1',
-  LISTENERS_URL: '',
-  STATUS_CHANNEL_ID: '',
+  /* The real station's URLs (STREAM_URL, API_BASE, STATUS_URL) and STATION_IS_LIVE
+     now live in stream/config.js — the single place to connect the station. */
 
   TEST_STREAM_CREDIT: 'Temporary off-site test stream: KEXP 90.3 FM (not Drumwork programming)',
   TEST_STREAM_LINK: 'https://www.kexp.org/',
@@ -39,7 +31,8 @@ window.DW = {
     { id: 'P4', name: 'LIVE',        sub: 'Studio',   source: 'rotation' },
     { id: 'P5', name: 'BEAT TAPES',  sub: 'Instr.',   source: 'rotation' },
     { id: 'P6', name: 'KEXP',        sub: 'Test',     source: 'stream',
-      url: 'https://kexp-mp3-128.streamguys1.com/kexp128.mp3', kbps: 128, khz: 44.1, channels: 2 }
+      url: 'https://kexp-mp3-128.streamguys1.com/kexp128.mp3',
+      statusUrl: 'https://api.kexp.org/v2/plays/?format=json&limit=1', kbps: 128, khz: 44.1, channels: 2 }
   ],
 
   /* Channel resolved from https://www.youtube.com/@drumworkmusicgroup

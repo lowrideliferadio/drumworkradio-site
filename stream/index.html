@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Station Control — Drumwork Radio (DEMO · NOT CONNECTED)</title>
+<meta name="theme-color" content="#050c1a">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+<link rel="icon" href="assets/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/dash.css">
+</head>
+<body class="dash">
+<a class="skip" href="#content">Skip to controls</a>
+<div class="dungeon" aria-hidden="true"><div class="d-bricks"></div><div class="d-fog"></div><div class="d-torchlight l"></div><div class="d-torchlight r"></div><div class="d-vignette"></div></div>
+
+<header class="dtop">
+  <img class="dlogo" src="assets/kndrx-logo-white.png" alt="KNDRX" width="1004" height="275">
+  <div class="dtitle"><b>STATION CONTROL</b><span>DRUMWORK RADIO</span></div>
+  <span class="airpill" id="airPill" role="status"><i class="led" aria-hidden="true"></i><span id="airText">OFF AIR · DEMO</span></span>
+</header>
+
+<div class="demo-bar" id="demoBar" role="status"></div>
+
+<div class="shell">
+  <nav class="side" aria-label="Control sections" id="side">
+    <button type="button" data-tab="onair" aria-current="page"><span data-px="live"></span>ON AIR</button>
+    <button type="button" data-tab="schedule"><span data-px="clock"></span>SCHEDULE</button>
+    <button type="button" data-tab="library"><span data-px="disc"></span>LIBRARY</button>
+    <button type="button" data-tab="hosts"><span data-px="mic"></span>HOSTS</button>
+    <button type="button" data-tab="promos"><span data-px="mega"></span>ADS / PROMOS</button>
+    <button type="button" data-tab="listeners"><span data-px="ear"></span>LISTENERS</button>
+    <button type="button" data-tab="settings"><span data-px="gear"></span>SETTINGS</button>
+  </nav>
+
+  <main id="content" tabindex="-1">
+
+    <!-- ───────── ON AIR ───────── -->
+    <section class="view" id="v-onair" aria-label="On air">
+      <div class="grid2">
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>NOW PLAYING</h2><span class="tb-grip"></span><span class="badge nc" data-badge>NOT CONNECTED</span></header>
+          <div class="win-body">
+            <div class="lcd-bezel"><div class="lcd-glass" id="lcdWrap"><canvas id="lcd" role="img" aria-label="Now playing display"></canvas><div class="lcd-scan"></div><div class="lcd-gloss"></div></div></div>
+            <p class="sr-only" id="lcdText" role="status" aria-live="polite"></p>
+            <div class="transport" role="group" aria-label="Station controls">
+              <button class="kb kbl" type="button" id="cStart"><span data-px="play"></span><em>START</em></button>
+              <button class="kb kbl" type="button" id="cStop"><span data-px="stop"></span><em>STOP</em></button>
+              <button class="kb kbl" type="button" id="cSkip"><span data-px="next"></span><em>SKIP</em></button>
+              <button class="kb kbl" type="button" id="cMon" aria-pressed="false"><span data-px="vol"></span><em>MONITOR</em></button>
+            </div>
+            <p class="fine" id="ctlNote">Buttons don’t control anything yet — there is no station server. Each press is only written to the log below as NOT SENT.</p>
+            <h3 class="sub">COMMAND LOG</h3>
+            <ol class="log" id="cmdLog" aria-label="Command log"></ol>
+          </div>
+        </article>
+
+        <div class="stack">
+          <article class="win">
+            <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>ON AIR / OFF AIR</h2><span class="tb-grip"></span><span class="badge nc" data-badge>NOT CONNECTED</span></header>
+            <div class="win-body">
+              <div class="sign" id="sign"><i class="led"></i><b id="signText">OFF AIR</b><small id="signSub">DEMO · no station is running</small></div>
+              <dl class="kv">
+                <div><dt>SOURCE</dt><dd id="kvSource">—</dd></div>
+                <div><dt>MODE</dt><dd id="kvMode">—</dd></div>
+                <div><dt>UP NEXT</dt><dd id="kvNext">—</dd></div>
+              </dl>
+            </div>
+          </article>
+
+          <article class="win">
+            <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>HEALTH</h2><span class="tb-grip"></span><span class="badge nc" data-badge>NOT CONNECTED</span></header>
+            <div class="win-body">
+              <ul class="health" id="health"></ul>
+              <p class="fine">Each light turns on only when the station reports it. Nothing is simulated.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── SCHEDULE ───────── -->
+    <section class="view" id="v-schedule" hidden aria-label="Show and schedule editor">
+      <div class="grid2 wide-first">
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>WEEK</h2><span class="tb-grip"></span><span class="badge demo" data-badge>DEMO</span></header>
+          <div class="win-body">
+            <p class="example-tag" id="schEx" hidden>EXAMPLE DATA — sample shows. Edit or clear them.</p>
+            <div class="week" id="week" aria-label="Weekly timeline (America/Chicago)"></div>
+            <div class="scale" aria-hidden="true"><span>12A</span><span>6A</span><span>12P</span><span>6P</span><span>12A</span></div>
+            <div class="rowbtn"><button class="chip" type="button" id="schClearEx">CLEAR EXAMPLES</button><button class="chip" type="button" id="schPublish" data-publish="schedule">PUBLISH TO STATION</button></div>
+            <p class="fine" id="schWarn" role="status"></p>
+          </div>
+        </article>
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2 id="schFormTitle">ADD SHOW</h2><span class="tb-grip"></span></header>
+          <div class="win-body">
+            <form class="form" id="schForm" autocomplete="off">
+              <label>SHOW NAME<input id="sName" required maxlength="40" placeholder="e.g. Boom Bap Breakfast"></label>
+              <fieldset class="days" aria-label="Days"><legend>DAYS</legend><div id="sDays"></div></fieldset>
+              <div class="two"><label>START<input id="sStart" type="time" value="18:00" required></label><label>END<input id="sEnd" type="time" value="19:00" required></label></div>
+              <div class="two"><label>HOST<select id="sHost"></select></label><label>PLAYLIST<select id="sList"></select></label></div>
+              <div class="rowbtn"><button class="chip" type="submit" id="sSave">SAVE SHOW</button><button class="chip" type="button" id="sCancel" hidden>CANCEL</button><button class="chip" type="button" id="sDelete" hidden>DELETE</button></div>
+            </form>
+            <ul class="items" id="schList" aria-label="Shows"></ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ───────── LIBRARY ───────── -->
+    <section class="view" id="v-library" hidden aria-label="Library and playlists">
+      <div class="grid2">
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>LIBRARY</h2><span class="tb-grip"></span><span class="badge demo" data-badge>DEMO</span></header>
+          <div class="win-body">
+            <p class="example-tag">DEMO LIBRARY — the site’s own audio files. They are not loaded on any station yet.</p>
+            <ul class="items" id="libList" aria-label="Library items"></ul>
+            <form class="form" id="libForm" autocomplete="off">
+              <h3 class="sub">ADD ITEM (details only)</h3>
+              <div class="two"><label>TITLE<input id="lTitle" required maxlength="60"></label><label>ARTIST<input id="lArtist" maxlength="60"></label></div>
+              <div class="two"><label>TYPE<select id="lType"></select></label><label>LENGTH (m:ss)<input id="lLen" placeholder="3:30" pattern="\d{1,3}:\d{2}"></label></div>
+              <div class="rowbtn"><button class="chip" type="submit">ADD TO LIBRARY</button><button class="chip" type="button" id="libPublish" data-publish="library">PUBLISH TO STATION</button></div>
+              <p class="fine">Uploading audio files needs the station server. This form only adds a catalog entry here in your browser.</p>
+            </form>
+          </div>
+        </article>
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>PLAYLISTS</h2><span class="tb-grip"></span><span class="badge demo" data-badge>DEMO</span></header>
+          <div class="win-body">
+            <div class="rowbtn plhead"><select id="plSel" aria-label="Playlist"></select><button class="chip danger" type="button" id="plDel">DELETE</button></div>
+            <div class="rowbtn"><input id="plName" maxlength="40" placeholder="Playlist name" aria-label="Playlist name"><button class="chip" type="button" id="plNew">NEW</button><button class="chip" type="button" id="plRename">RENAME</button></div>
+            <ol class="items numbered" id="plItems" aria-label="Playlist tracks"></ol>
+            <h3 class="sub">ADD FROM LIBRARY</h3>
+            <div class="rowbtn"><select id="plAddSel" aria-label="Library item"></select><button class="chip" type="button" id="plAdd">ADD</button></div>
+            <div class="rowbtn"><button class="chip" type="button" id="plPublish" data-publish="playlists">PUBLISH TO STATION</button></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ───────── HOSTS ───────── -->
+    <section class="view" id="v-hosts" hidden aria-label="Hosts and voices">
+      <div class="grid2">
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>HOSTS / VOICES</h2><span class="tb-grip"></span><span class="badge nc" data-badge>NOT CONNECTED</span></header>
+          <div class="win-body">
+            <p class="fine">No host or voice engine is connected. Plan your line-up here; the station applies it later.</p>
+            <ul class="items" id="hostList" aria-label="Hosts"></ul>
+            <div class="rowbtn"><button class="chip" type="button" id="hostPublish" data-publish="hosts">PUBLISH TO STATION</button></div>
+          </div>
+        </article>
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2 id="hostFormTitle">ADD HOST</h2><span class="tb-grip"></span></header>
+          <div class="win-body">
+            <form class="form" id="hostForm" autocomplete="off">
+              <label>NAME<input id="hName" required maxlength="30"></label>
+              <label>VOICE / STYLE<input id="hVoice" maxlength="60" placeholder="e.g. deep, laid-back"></label>
+              <label>PERSONA NOTES<textarea id="hNotes" rows="4" maxlength="400" placeholder="How this host talks, topics, things to avoid…"></textarea></label>
+              <label class="chk"><input id="hOn" type="checkbox" checked> ACTIVE</label>
+              <div class="rowbtn"><button class="chip" type="submit">SAVE HOST</button><button class="chip" type="button" id="hCancel" hidden>CANCEL</button></div>
+            </form>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ───────── ADS / PROMOS ───────── -->
+    <section class="view" id="v-promos" hidden aria-label="Ads and promos">
+      <div class="grid2">
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>ADS / PROMOS</h2><span class="tb-grip"></span><span class="badge demo" data-badge>DEMO</span></header>
+          <div class="win-body">
+            <p class="example-tag" id="proEx" hidden>EXAMPLE DATA — sample spots. Edit or clear them.</p>
+            <ul class="items" id="promoList" aria-label="Spots"></ul>
+            <div class="rowbtn"><button class="chip" type="button" id="proClearEx">CLEAR EXAMPLES</button><button class="chip" type="button" id="proPublish" data-publish="promos">PUBLISH TO STATION</button></div>
+          </div>
+        </article>
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>ADD SPOT</h2><span class="tb-grip"></span></header>
+          <div class="win-body">
+            <form class="form" id="promoForm" autocomplete="off">
+              <label>NAME<input id="pName" required maxlength="50"></label>
+              <div class="two"><label>KIND<select id="pKind"><option>Promo</option><option>Ad</option><option>Station ID</option><option>Sweeper</option></select></label><label>SPONSOR<input id="pSponsor" maxlength="40"></label></div>
+              <div class="two"><label>PLAY EVERY (tracks)<input id="pEvery" type="number" min="1" max="50" value="6"></label><label>LENGTH (sec)<input id="pLen" type="number" min="1" max="300" value="30"></label></div>
+              <label class="chk"><input id="pOn" type="checkbox" checked> ENABLED</label>
+              <div class="rowbtn"><button class="chip" type="submit">SAVE SPOT</button><button class="chip" type="button" id="pCancel" hidden>CANCEL</button></div>
+            </form>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ───────── LISTENERS ───────── -->
+    <section class="view" id="v-listeners" hidden aria-label="Listener stats">
+      <article class="win">
+        <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>LISTENERS</h2><span class="tb-grip"></span><span class="badge nc" data-badge>NOT CONNECTED</span></header>
+        <div class="win-body">
+          <div class="stats" id="stats"></div>
+          <div class="chartbox"><canvas id="chart" role="img" aria-label="Listener history chart: no data"></canvas><p class="chartmsg" id="chartMsg">NO DATA · NOT CONNECTED</p></div>
+          <p class="fine">Placeholder. Real listener numbers will come from the station’s Icecast server (status-json.xsl) once it exists. No numbers are shown until then.</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ───────── SETTINGS ───────── -->
+    <section class="view" id="v-settings" hidden aria-label="Station settings">
+      <div class="grid2">
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>STATION SETTINGS</h2><span class="tb-grip"></span><span class="badge demo" data-badge>DEMO</span></header>
+          <div class="win-body">
+            <form class="form" id="setForm" autocomplete="off">
+              <label>STATION NAME<input id="stName" maxlength="40"></label>
+              <label>TAGLINE<input id="stTag" maxlength="80"></label>
+              <div class="two"><label>TIME ZONE<input id="stTz" maxlength="40"></label><label>BITRATE (kbps)<select id="stBr"><option>64</option><option>96</option><option selected>128</option><option>192</option></select></label></div>
+              <div class="two"><label>CROSSFADE (sec)<input id="stXf" type="number" min="0" max="12" step="0.5"></label><label>LOUDNESS (LUFS)<input id="stLufs" type="number" min="-24" max="-8" step="0.5"></label></div>
+              <label class="chk"><input id="stDuck" type="checkbox"> DUCK MUSIC UNDER HOSTS / LIVE DJ</label>
+              <label class="chk"><input id="stLive" type="checkbox"> ALLOW LIVE DJ INPUT</label>
+              <div class="rowbtn"><button class="chip" type="submit">SAVE DRAFT</button><button class="chip" type="button" id="stPublish" data-publish="settings">PUBLISH TO STATION</button></div>
+              <div class="rowbtn"><button class="chip" type="button" id="stExport">EXPORT DRAFT (JSON)</button><button class="chip" type="button" id="stReset">RESET ALL DEMO DATA</button></div>
+            </form>
+          </div>
+        </article>
+        <article class="win">
+          <header class="titlebar"><img class="tb-logo" src="assets/kndrx-pixel-mini.png" alt="" width="78" height="21"><h2>CONNECTION</h2><span class="tb-grip"></span><span class="badge nc" data-badge>NOT CONNECTED</span></header>
+          <div class="win-body">
+            <dl class="kv" id="conn"></dl>
+            <label class="form-one">API TOKEN (only if the station uses one)<input id="tok" type="password" autocomplete="off" placeholder="kept in this browser tab only"></label>
+            <div class="rowbtn"><button class="chip" type="button" id="connTest">TEST CONNECTION</button></div>
+            <p class="fine" id="connMsg" role="status"></p>
+            <p class="fine">To connect: edit <b>stream/config.js</b> — set <b>API_BASE</b> and <b>STREAM_URL</b>, and set <b>STATION_IS_LIVE</b> to true. Never paste passwords or keys into that file. See DOMAIN-READY.md.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="foot"><img src="assets/kndrx-pixel-mini.png" width="78" height="21" alt="KNDRX" class="px"><span>Drumwork Radio · Station Control · DEMO build</span></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<audio id="monitor" preload="none" crossorigin="anonymous"></audio>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
