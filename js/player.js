@@ -20,8 +20,13 @@
     viz: 'sim',
     srcIndex: 0,
     lastBins: 0,
-    zeroSince: 0
+    zeroSince: 0,
+    source: 'rotation',
+    trackQ: [],
+    trackPos: 0,
+    heldForVideo: false
   };
+  let yt = null;
 
   let ctx, analyser, freq, srcNode, raf = 0;
   const SKINS = C.skins || ['chrome', 'dolphin', 'dungeon', 'pipes', 'candy', 'space'];
@@ -38,24 +43,93 @@
   }
   window.DW_toast = toast;
 
-  function urlsFor(preset) {
-    const p = (C.presets || [])[preset];
-    const main = (p && p.url) || C.STREAM_URL;
-    const fb = (C.STREAM_FALLBACKS || []).filter((u) => u !== main);
-    return [main].concat(fb);
-  }
-
   function cacheBust(url) {
     const join = url.indexOf('?') >= 0 ? '&' : '?';
     return url + join + 'r=' + Date.now();
   }
 
+  function presetOf(i) { return (C.presets || [])[i] || {}; }
+  function isRotation(i) {
+    const p = presetOf(i == null ? state.preset : i);
+    return (p.source || C.DEFAULT_SOURCE || 'rotation') !== 'stream';
+  }
+  function tracks() { return (C.tracks || []).filter((t) => t && t.src); }
+
+  function shuffleBag(avoid) {
+    const n = tracks().length;
+    const q = [];
+    for (let i = 0; i < n; i++) q.push(i);
+    for (let i = q.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = q[i]; q[i] = q[j]; q[j] = t;
+    }
+    if (n > 1 && avoid != null && q[0] === avoid) {
+      const k = 1 + Math.floor(Math.random() * (n - 1));
+      const t = q[0]; q[0] = q[k]; q[k] = t;
+    }
+    state.trackQ = q;
+    state.trackPos = 0;
+  }
+  function currentTrack() {
+    const list = tracks();
+    if (!list.length) return null;
+    if (!state.trackQ.length) shuffleBag();
+    return list[state.trackQ[state.trackPos % state.trackQ.length]];
+  }
+  function applyRotationTrack() {
+    const t = currentTrack();
+    if (!t) return;
+    applyTrack(t.title || 'Drumwork Track', t.artist || 'Drumwork', 'DRUMWORK ROTATION', 'assets/dw_logo_white.png');
+  }
+
+  function urlsFor(preset) {
+    const p = presetOf(preset);
+    const main = p.url || C.STREAM_URL;
+    const fb = (C.STREAM_FALLBACKS || []).filter((u) => u !== main);
+    return main ? [main].concat(fb) : [];
+  }
+
   function loadSrc(bust) {
+    state.source = isRotation() ? 'rotation' : 'stream';
+    document.body.classList.toggle('is-rotation', state.source === 'rotation');
+    updateBanner();
+    if (state.source === 'rotation') {
+      const t = currentTrack();
+      if (!t) return;
+      audio.removeAttribute('crossorigin');
+      audio.crossOrigin = null;
+      audio.src = bust ? cacheBust(t.src) : t.src;
+      if (bust || state.wantPlay) audio.load();
+      applyRotationTrack();
+      return;
+    }
     const list = urlsFor(state.preset);
-    const url = list[state.srcIndex % list.length];
+    const url = list[state.srcIndex % Math.max(list.length, 1)];
+    if (!url) return;
     audio.crossOrigin = 'anonymous';
     audio.src = bust ? cacheBust(url) : url;
     if (bust || state.wantPlay) audio.load();
+  }
+
+  function skip(dir) {
+    if (state.source !== 'rotation') {
+      setPreset(state.preset + (dir < 0 ? -1 : 1), { force: true, bust: true });
+      return;
+    }
+    const n = tracks().length;
+    if (!n) return;
+    if (!state.trackQ.length) shuffleBag();
+    state.trackPos += dir;
+    if (state.trackPos < 0) {
+      shuffleBag(state.trackQ[0]);
+      state.trackPos = state.trackQ.length - 1;
+    } else if (state.trackPos >= state.trackQ.length) {
+      const last = state.trackQ[state.trackQ.length - 1];
+      shuffleBag(last);
+    }
+    const was = state.wantPlay;
+    loadSrc(false);
+    if (was) play();
   }
 
   function setStatus(msg, err) {
@@ -116,6 +190,8 @@
     const changed = n !== state.preset;
     state.preset = n;
     state.srcIndex = 0;
+    state.source = isRotation(n) ? 'rotation' : 'stream';
+    if (state.source === 'rotation' && !state.trackQ.length) shuffleBag();
     $$('.pre').forEach((b, idx) => b.classList.toggle('on', idx === n));
     setNeedle(n);
     if (changed || (opts && opts.force)) {
@@ -193,6 +269,8 @@
   async function play() {
     if (!state.power) setPower(true);
     state.wantPlay = true;
+    state.heldForVideo = false;
+    try { if (yt && yt.pauseVideo && yt.getPlayerState && yt.getPlayerState() === 1) yt.pauseVideo(); } catch (e) {}
     await resumeCtx();
     if (!audio.src) loadSrc(false);
     try {
@@ -266,8 +344,7 @@
     $$('#npArtist, #miniArtist, #lcd-artist').forEach((el) => { if (el) el.textContent = a; });
     const showEl = $('#npShow');
     if (showEl) showEl.textContent = s;
-    if (C.TEST_STREAM) {
-      const credit = C.TEST_STREAM_CREDIT || 'Temporary test stream';
+    if (state.source === 'stream') {
       if (showEl && !/test/i.test(showEl.textContent)) showEl.textContent = 'TEST STREAM · ' + s;
       const lcdS = $('#lcd-station');
       if (lcdS) lcdS.textContent = 'TEST · ' + (C.station || 'DRUMWORK');
@@ -332,6 +409,7 @@
   }
 
   async function pollNowPlaying() {
+    if (state.source === 'rotation') { applyRotationTrack(); return; }
     if (!C.STATUS_URL) {
       applyTrack(D.placeholderTitle, D.placeholderArtist, D.placeholderShow);
       return;
@@ -513,9 +591,12 @@
       return;
     }
     if (name.indexOf('deck:') === 0) return setDeck(parseInt(name.slice(5), 10));
+    if (name === 'next' || name === 'ff' || name === 'skip') return skip(1);
+    if (name === 'prev' || name === 'rew') return skip(-1);
     if (name.indexOf('preset:') === 0) {
-      const d = name.slice(7);
-      setPreset(state.preset + parseInt(d, 10), { force: false });
+      const d = parseInt(name.slice(7), 10);
+      if (state.source === 'rotation') return skip(d < 0 ? -1 : 1);
+      setPreset(state.preset + d, { force: false });
     }
   }
 
@@ -538,7 +619,8 @@
       pt.x = 0; pt.y = clientY;
       /* map via getBoundingClientRect vs viewBox */
       const box = svg.getBoundingClientRect();
-      const yView = (clientY - box.top) * (660 / box.height);
+      const vb = (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.height) || 660;
+      const yView = (clientY - box.top) * (vb / box.height);
       const y0 = parseFloat(cap.getAttribute('data-y0') || '462');
       let val = 1 - (yView - y0) / h;
       state.vol = Math.max(0, Math.min(1, val));
@@ -617,15 +699,19 @@
       return '<a aria-disabled="true" tabindex="-1">' + s.label + '<small>handle TBD</small></a>';
     }).join('');
   }
-  function buildBanner() {
+  function updateBanner() {
     const b = $('#testBanner');
     if (!b) return;
-    if (!C.TEST_STREAM) { b.hidden = true; return; }
-    b.hidden = false;
+    const show = state.source === 'stream';
+    if (!show) { b.hidden = true; return; }
     const linkLabel = C.TEST_STREAM_LINK_LABEL || 'Source';
     const link = C.TEST_STREAM_LINK ? ' Listen at <a href="' + C.TEST_STREAM_LINK + '" target="_blank" rel="noopener">' + linkLabel + '</a>.' : '';
-    b.querySelector('.msg').innerHTML = (C.TEST_STREAM_CREDIT || 'Temporary test stream') + '.' + link + ' Set STREAM_URL in js/config.js to your Icecast mount when going live.';
+    if (b.querySelector('.msg')) {
+      b.querySelector('.msg').innerHTML = (C.TEST_STREAM_CREDIT || 'Temporary test stream') + '.' + link + ' This preset is a stand-in until Drumwork Icecast is live.';
+    }
+    b.hidden = false;
   }
+  function buildBanner() { updateBanner(); }
 
   function bindChrome() {
     document.addEventListener('click', onClick);
@@ -668,13 +754,19 @@
       }
     });
 
+    audio.addEventListener('ended', () => {
+      if (state.source === 'rotation' && state.wantPlay) skip(1);
+    });
     if (navigator.mediaSession) {
       try {
         navigator.mediaSession.setActionHandler('play', play);
         navigator.mediaSession.setActionHandler('pause', pause);
         navigator.mediaSession.setActionHandler('stop', pause);
+        navigator.mediaSession.setActionHandler('nexttrack', () => skip(1));
+        navigator.mediaSession.setActionHandler('previoustrack', () => skip(-1));
       } catch (e) {}
     }
+    initYouTube();
 
     /* sticky mini player after the hero scrolls away */
     const hero = $('.hero');
@@ -707,7 +799,12 @@
     audio.setAttribute('playsinline', '');
     audio.setAttribute('webkit-playsinline', '');
     audio.preload = 'none';
-    audio.crossOrigin = 'anonymous';
+
+    const def = C.DEFAULT_SOURCE || 'rotation';
+    const pi = (C.presets || []).findIndex((x) => (x.source || def) === def);
+    state.preset = pi >= 0 ? pi : 0;
+    state.source = isRotation(state.preset) ? 'rotation' : 'stream';
+    if (state.source === 'rotation') shuffleBag();
 
     buildBanner();
     buildPresets();
@@ -716,19 +813,69 @@
     buildRecent();
     buildGlobe();
     buildSocials();
+    const ytA = $('#ytLink');
+    if (ytA && C.youtube && C.youtube.url) ytA.href = C.youtube.url;
     videoLabel();
+    startVideoDeck();
     bindChrome();
     bindVolumeDrag();
     setSkin(state.skin);
     setDisp(0);
-    setDeck(0);
-    setNeedle(0);
+    setNeedle(state.preset);
     renderVol();
-    applyTrack(D.placeholderTitle, D.placeholderArtist, D.placeholderShow);
     loadSrc(false);
     pollNowPlaying();
     setInterval(pollNowPlaying, 20000);
     raf = requestAnimationFrame(tick);
+  }
+
+  function initYouTube() {
+    const box = $('#ytplayer');
+    const list = C.youtube && C.youtube.uploadsPlaylistId;
+    if (!box || !list) return;
+    function boot() {
+      if (!window.YT || !YT.Player || yt) return;
+      yt = new YT.Player('ytplayer', {
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: {
+          listType: 'playlist',
+          list: list,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          origin: location.origin
+        },
+        events: {
+          onStateChange: function (e) {
+            if (!window.YT) return;
+            if (e.data === YT.PlayerState.PLAYING) {
+              if (!audio.paused || state.wantPlay) {
+                state.heldForVideo = state.heldForVideo || state.wantPlay || !audio.paused;
+                try { audio.pause(); } catch (err) {}
+                renderPlayUI();
+              }
+            } else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
+              if (state.heldForVideo) {
+                state.heldForVideo = false;
+                state.wantPlay = true;
+                play();
+              }
+            }
+          }
+        }
+      });
+    }
+    if (window.YT && YT.Player) boot();
+    else {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () { if (prev) prev(); boot(); };
+      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+        const sc = document.createElement('script');
+        sc.src = 'https://www.youtube.com/iframe_api';
+        sc.async = true;
+        document.head.appendChild(sc);
+      }
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

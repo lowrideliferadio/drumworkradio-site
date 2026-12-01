@@ -812,31 +812,6 @@
 <rect id="skinTint" x="14" y="62" width="1172" height="580" rx="22" fill="#ff4d8a" opacity="0" style="mix-blend-mode:soft-light;pointer-events:none" pointer-events="none"/>
 </svg></div>
 
-    <div class="vdeck" id="vdeck" aria-label="Video deck">
-      <div class="vdeck-face">
-        <div class="vdeck-screen">
-          <canvas id="vizCanvas"></canvas>
-          <video id="stationVideo" muted playsinline webkit-playsinline disablepictureinpicture></video>
-          <div class="vdeck-overlay">DRUMWORK · VISUALS</div>
-        </div>
-        <div class="vdeck-keys">
-          <button type="button" data-vact="prev" aria-label="Previous clip">‹‹</button>
-          <button type="button" data-vact="play" aria-label="Play or pause video">▶</button>
-          <button type="button" data-vact="next" aria-label="Next clip">››</button>
-          <button type="button" data-vact="mute" aria-label="Mute video">MUTE</button>
-          <button type="button" data-vact="shuffle" aria-label="Shuffle clips">SHUF</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="switcher">
-      <button id="prevDeck" class="arrow" type="button" aria-label="Previous deck">‹</button>
-      <div>
-        <div class="dots" role="group" aria-label="Choose a deck"><i class="on"></i><i></i></div>
-        <div id="deckName" class="deck-name">DW-1984 SUPER BOOMBOX</div>
-      </div>
-      <button id="nextDeck" class="arrow" type="button" aria-label="Next deck">›</button>
-    </div>
 
     <div class="np">
       <div class="art" id="npArt"><img src="assets/dw_logo_white.png" width="48" height="48" alt=""></div>
@@ -864,6 +839,16 @@
     <div class="pgrid" role="group" aria-label="Presets"></div>
     <div class="skins" role="group" aria-label="Boombox skins"></div>
     <p class="ex">EXAMPLE DATA — schedule, recent tracks and the listener globe are placeholders until the station server is live</p>
+
+    <section class="vdeck" id="vdeck" aria-label="Drumwork Music Group on YouTube">
+      <h2 class="vdeck-head"><span class="tg">F1</span> Videos</h2>
+      <div class="vdeck-face">
+        <div class="vdeck-screen">
+          <div id="ytplayer"></div>
+        </div>
+        <p class="vdeck-caption">Uploads from <a id="ytLink" href="https://www.youtube.com/@drumworkmusicgroup" target="_blank" rel="noopener noreferrer">Drumwork Music Group</a> on YouTube. Playing a video pauses the radio.</p>
+      </div>
+    </section>
   </div>
 </section>
 

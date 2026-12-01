@@ -123,9 +123,11 @@ html[data-skin="chrome"] #skinTint{opacity:0}
 .skin.on{border-color:var(--red);color:#fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--red) 55%,transparent),0 0 16px color-mix(in srgb,var(--red) 40%,transparent)}
 
 /* video deck */
-.vdeck{display:none;max-width:1120px;margin:0 auto 8px}
-.rig.is-video .vdeck{display:block}
-.rig.is-video .bbwrap{display:none}
+.vdeck{display:block;max-width:1120px;margin:28px auto 8px}
+.vdeck-head{margin:0 0 12px}
+.vdeck-caption{margin:12px 0 0;font-size:13px;letter-spacing:.4px;color:#a99f8e;text-align:center}
+.vdeck-caption a{color:#ece6d8}
+.vdeck-screen iframe,#ytplayer{position:absolute;inset:0;width:100%;height:100%;border:0;background:#050608}
 .vdeck-face{position:relative;border-radius:18px;padding:18px 18px 16px;background:linear-gradient(#2a2a2e,#0c0c0e 40%,#161618);border:2px solid #000;box-shadow:inset 0 1px 0 #ffffff22,inset 0 -2px 0 #000,0 30px 40px #000c}
 .vdeck-screen{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#050608;border:3px solid #1a1a1c;box-shadow:inset 0 0 40px #000}
 .vdeck-screen canvas,.vdeck-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -175,3 +177,5 @@ section[id]{scroll-margin-top:86px}
 .bar .t{min-width:58px}
 .sec h2{scroll-margin-top:86px}
 #skinTint,.hit{pointer-events:auto} #skinTint{pointer-events:none!important}
+
+.switcher{display:none!important}
