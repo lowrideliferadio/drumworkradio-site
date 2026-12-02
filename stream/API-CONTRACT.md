@@ -138,3 +138,6 @@ Every request carries `X-ETB: 1`, and the session cookie (`AUTH: 'cookie'`, CORS
 
 ## Videos — `/videos*`
 `GET /videos` → `{videos[{id,title,status,enabled,duration,width,height,size,src,poster}], usage}` · `POST /videos?title=` (multipart file) · `PATCH /videos/{id}` `{title|enabled}` · `PUT /videos/order` `{order[]}` · `DELETE /videos/{id}`. Clips are served from `/media/videos/`.
+
+## Studio remote routes (`stream/studio/`)
+Same as Lowride's `etb-api`: `GET /api/remote/state` (now, remaining, queue, upcoming, history, listeners, air, rotation, show, studio), `POST /api/remote/playnow {qid|track_id}`, `POST /api/remote/jingle {type, track_id?, now}`, `PUT /api/rotation {playblock_id|playlist_id, hours?}`, `GET/POST /api/playlists`, `GET/PATCH/DELETE /api/playlists/{id}`, `PUT /api/playlists/{id}/order`, `POST/DELETE /api/playlists/{id}/tracks/{tid}`, `GET/PUT /api/site`, `POST /api/site/undo`, `POST /api/site/asset`, `GET /api/studio`, `POST /api/studio/cmd {cmd, deck}`, `POST /api/studio/link`, `POST /api/studio/ack`; WebSocket `/ws/admin` (messages `listeners`, `studio`, `ops`, `videos`, `nowplaying|queue|kill|live`). The Mac app side uses `/ws/studio`.

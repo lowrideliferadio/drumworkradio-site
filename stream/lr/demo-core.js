@@ -28,11 +28,12 @@
     ['Saturday Drum Lab', 'sat', 360, 1140, '#ED7334', 'Guest DJs', 'Weekend Mix'], ['Sunday Session', 'sun', 360, 1140, '#E0281D', (H[1] || H[0]).name, 'Weekend Mix']]
     .map(([name, days, start_min, end_min, color, host, playblock], i) => ({ id: i + 1, name, days, start_min, end_min, color, host, playblock }));
   const PBS = [['Standard Rotation', 'music,music,id,music,promo'], ['Afternoon Drive', 'music,jingle,music,id,music,commercial'], ['Request Hour', 'music,music,jingle'],
-    ['Late Night Loops', 'music,music,music,id'], ['Weekend Mix', 'music,jingle,music,music,promo,id']].map(([name, s]) => ({ name, slots: s.split(',').map((type) => ({ type })) }));
+    ['Late Night Loops', 'music,music,music,id'], ['Weekend Mix', 'music,jingle,music,music,promo,id']].map(([name, s], i) => ({ id: i + 1, name, slots: s.split(',').map((type) => ({ type })) }));
   const FRESH = () => ({ mode: 'normal', safety: false, queue: [], qseq: 1, shows: SHOWS, seq: SHOWS.length + 1, edits: {},
     rules: { artist_min: 60, title_min: 180, album_min: 30, type_exempt: ['id', 'jingle', 'sfx', 'promo', 'commercial'] },
     events: [{ name: 'Top-of-hour Station ID', kind: 'hourly', minute: 0, type: 'id', enabled: 1 }, { name: 'Spot break :30', kind: 'hourly', minute: 30, type: 'commercial', enabled: 1 }],
-    hist: [], audit: [] });
+    hist: [], audit: [], rot: {}, pls: [{ id: 1, name: 'Sample Set A', tracks: [1, 3, 5, 7] }, { id: 2, name: 'Sample Set B', tracks: [2, 4, 6, 8] }], plseq: 3,
+    mac: { A: { title: 'Sample deck A', playing: false, killed: false }, B: { title: 'Sample deck B', playing: false, killed: false }, live: false, mic: false }, site: null, siteHist: [], siteSeq: 1 });
   let S; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
   S = Object.assign(FRESH(), S || {});
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -74,6 +75,16 @@
     out[out.length - 1].listeners = L(); return out;
   }
   const mounts = () => ({ stream: { listeners: Math.ceil(L() * 0.8), bitrate: 128 }, 'stream.aac': { listeners: Math.floor(L() * 0.2), bitrate: 96 } });
+
+  const mac = () => ({ connected: true, demo: true, name: 'Demo Mac (simulated)', status: { decks: { A: Object.assign({}, S.mac.A), B: Object.assign({}, S.mac.B) }, live: { on: !!S.mac.live, state: S.mac.live ? 'sim live' : 'sim ready' }, mic: !!S.mac.mic } });
+  const SITE_DEF = () => ({ version: 1, station: NAME, tagline: 'Live demo · nothing is broadcast', hero_text: '', banner: { enabled: false, text: '', link: '' },
+    seo: { title: NAME, description: NAME + ' — demo settings' },
+    theme: { scheme: 'chrome-blue', accent: '#2f8bff', accent2: '#53f0ff', bg: '#05080f', vfd: { nightrider: '#53f0ff', multicd: '#9fe6ff', stack: '#43d8ff', touch: '#2f8bff' }, onair: '#FFD400', ink: '#eef1f7', mute: '#9aa3b5', link: '#8fc3ff', foot: '#6f7789', line: '#ffffff', line_op: 8 },
+    decks: { enabled: ['nightrider', 'multicd', 'stack', 'touch'], default: 'nightrider' },
+    presets: [{ label: 'LIVE', target: 'live' }, { label: 'SCHED', target: 'schedule' }, { label: 'REQ', target: 'requests' }, { label: 'RECENT', target: 'recent' }, { label: 'MAP', target: 'map' }, { label: 'SOCIAL', target: 'socials' }],
+    socials: [{ label: 'Instagram', url: '' }, { label: 'TikTok', url: '' }, { label: 'YouTube', url: '' }], logo: '',
+    background: { same: true, desktop: { type: 'preset', preset: 'black-flake', color: '#000000', color2: '#2a0845', angle: 160, url: '', dim: 0, blur: 0, overlay: '#000000', overlay_op: 0 }, mobile: { type: 'preset', preset: 'black-flake', color: '#000000', color2: '#2a0845', angle: 160, url: '', dim: 0, blur: 0, overlay: '#000000', overlay_op: 0 } },
+    video: { enabled: true, shuffle: false, loop: true }, schedule_note: '', fonts: {}, labels: {}, borders: {} });
   const DEMOTXT = 'DEMO: simulated, nothing on a real server was touched.';
   const opRes = (op) => ({ rebuffer: 'rebuffered (simulated)', reconnect: 'source reconnected (simulated)', restart_autodj: 'AutoDJ restarted (simulated)', restart_icecast: 'Icecast restarted (simulated)', safety_on: 'safety loop ON (simulated)', safety_off: 'safety loop OFF (simulated)', skip: 'track skipped (simulated)' }[op] || 'done (simulated)');
   function route(M, p, q, b) {
@@ -98,11 +109,11 @@
     if (p === '/api/queue') { if (M === 'POST') { const row = { id: S.qseq++, track_id: b.track_id }; if (b.position === 0) S.queue.unshift(row); else S.queue.push(row); save(); return { ok: true, id: row.id }; } return qRows(); }
     if (p === '/api/library/tree') { const types = [['music', 'Music'], ['sfx', 'Sound FX'], ['jingle', 'Jingle'], ['promo', 'Promo'], ['id', 'Station ID'], ['news', 'News'], ['commercial', 'Commercial'], ['interview', 'Interview']];
       const lib = LIB.map(tOf); return { demo: true, total: lib.length, media_types: types.map(([type, label]) => ({ type, label, count: lib.filter((t) => t.type === type).length })), recent: { 1: 2, 7: 8, 30: lib.length },
-        playlists: [{ id: 1, name: 'Sample Set A', n: 4 }, { id: 2, name: 'Sample Set B', n: 4 }], storage: { used_bytes: 42e6, quota_bytes: 1e9 }, host_segments: { count: 0 } }; }
+        playlists: S.pls.map((x) => ({ id: x.id, name: x.name, n: x.tracks.length })), storage: { used_bytes: 42e6, quota_bytes: 1e9 }, host_segments: { count: 0 } }; }
     if (p === '/api/library' && M === 'GET') { let r = LIB.map(tOf); const ty = q.get('type'), s = (q.get('q') || '').toLowerCase(), pl = q.get('playlist'), rc = +q.get('recent') || 0;
       if (q.get('hosts') === '1' || q.get('hosts') === 'true') return [];
       if (ty) r = r.filter((t) => t.type === ty); if (s) r = r.filter((t) => (t.title + ' ' + t.artist).toLowerCase().includes(s));
-      if (pl) r = r.filter((t) => t.type === 'music' && (t.id % 2 === (+pl) % 2)); if (rc) r = r.filter((t) => t.added_at > now() - rc * 86400); return r; }
+      if (pl) { const P = S.pls.find((x) => String(x.id) === String(pl)); r = r.filter((t) => P && P.tracks.includes(t.id)); } const lim = +q.get('limit') || 0; if (rc) r = r.filter((t) => t.added_at > now() - rc * 86400); return lim ? r.slice(0, lim) : r; }
     if ((m = p.match(/^\/api\/library\/(\d+)$/))) { const id = +m[1]; if (M === 'PATCH') { S.edits[id] = Object.assign(S.edits[id] || {}, b); save(); } const t = LIB.find((x) => x.id === id); return t ? tOf(t) : {}; }
     if (p === '/api/schedule') { const sh = curShow(); return { shows: S.shows, current: sh, tz: 'America/Chicago' }; }
     if (p === '/api/shows' && M === 'POST') { const s = Object.assign({ id: S.seq++, name: 'New show', days: DAYS, start_min: 0, end_min: 60, color: '#3A8DFF', host: 'AutoDJ', playblock: '' }, b, {}); s.id = S.seq - 1; S.shows = S.shows.concat([s]); save(); audit('shows:add', s.name); return s; }
@@ -110,6 +121,39 @@
     if (p === '/api/playblocks') return PBS;
     if (p === '/api/rules') { if (M === 'PUT') { S.rules = Object.assign({}, S.rules, b); save(); audit('rules:save'); } return S.rules; }
     if (p === '/api/events') return S.events;
+
+    /* ---- studio remote (phone console): state, play now, jingles, rotation, playlists ---- */
+    if (p === '/api/remote/state') { const u = upcoming(), sh = curShow(), n = nowObj();
+      return { demo: true, now: route('GET', '/api/nowplaying', q, {}), remaining: Math.max(0, n.duration - n.elapsed), queue: u.upcoming, upcoming: u.forecast,
+        history: S.hist.filter((h) => h.kind === 'track').slice(0, 25).map((h) => ({ ts: h.ts, title: h.title, artist: h.artist, type: 'music', source: 'autodj', listeners: h.listeners })),
+        listeners: { current: L(), peak_today: PEAK, peak_all_time: ALLT }, air: { mode: S.mode, live_connected: false, liquidsoap: true, icecast: S.mode !== 'off' }, rotation: S.rot || {}, show: sh || null, studio: mac() }; }
+    if (p === '/api/remote/playnow' && M === 'POST') { if (b.qid) { const i = S.queue.findIndex((x) => String(x.id) === String(b.qid)); if (i < 0) throw new Error('not in queue'); S.queue.unshift(S.queue.splice(i, 1)[0]); }
+      else if (b.track_id && trk(b.track_id)) S.queue.unshift({ id: S.qseq++, track_id: b.track_id }); else throw new Error('track_id or qid required'); advance('playnow'); audit('playnow', String(b.track_id || b.qid)); return { ok: true }; }
+    if (p === '/api/remote/jingle' && M === 'POST') { const ty = b.type || 'jingle', pool = LIB.filter((t) => t.type === ty); if (!pool.length) throw new Error('no ' + ty + ' in the library'); const t = b.track_id ? trk(b.track_id) : pool[Math.floor(now() / 7) % pool.length];
+      S.queue.unshift({ id: S.qseq++, track_id: t.id }); if (b.now) advance('jingle'); audit('jingle', t.title); save(); return { ok: true, track: { id: t.id, title: t.title, type: t.type } }; }
+    if (p === '/api/rotation' && M === 'PUT') { S.rot = (b.playblock_id || b.playlist_id) ? { playblock_id: b.playblock_id || null, playlist_id: b.playlist_id || null, until: b.hours ? now() + b.hours * 3600 : null, by: 'demo-owner' } : {}; audit('rotation', JSON.stringify(S.rot)); save(); return S.rot; }
+    if (p === '/api/playlists' && M === 'POST') { const x = { id: S.plseq++, name: String(b.name || 'New playlist').slice(0, 60), tracks: [] }; S.pls.push(x); save(); return { id: x.id, name: x.name }; }
+    if (p === '/api/playlists') return S.pls.map((x) => ({ id: x.id, name: x.name, n: x.tracks.length, secs: x.tracks.reduce((a, id) => a + ((trk(id) || {}).duration || 0), 0) }));
+    if ((m = p.match(/^\/api\/playlists\/(\d+)(?:\/(tracks|order)(?:\/(\d+))?)?$/))) { const x = S.pls.find((y) => y.id === +m[1]); if (!x) throw new Error('no playlist');
+      if (m[2] === 'tracks' && M === 'POST') { if (!x.tracks.includes(+m[3])) x.tracks.push(+m[3]); save(); return { ok: true }; }
+      if (m[2] === 'tracks' && M === 'DELETE') { x.tracks = x.tracks.filter((i) => i !== +m[3]); save(); return { ok: true }; }
+      if (m[2] === 'order' && M === 'PUT') { const o = (b.order || []).map(Number); x.tracks.sort((a, c) => o.indexOf(a) - o.indexOf(c)); save(); }
+      else if (M === 'PATCH') { x.name = String(b.name || x.name).slice(0, 60); save(); return { ok: true }; }
+      else if (M === 'DELETE') { S.pls = S.pls.filter((y) => y !== x); save(); return { ok: true }; }
+      return { id: x.id, name: x.name, tracks: x.tracks.map((id, i) => Object.assign({ pos: i }, tOf(trk(id) || LIB[0]))) }; }
+    /* ---- simulated Mac studio app (demo): decks, GO LIVE, mic. Nothing is sent anywhere. ---- */
+    if (p === '/api/studio' && M === 'GET') return mac();
+    if (p === '/api/studio/cmd' && M === 'POST') { const c = String(b.cmd || ''), d = S.mac[b.deck];
+      if (/^deck\./.test(c) && d) { if (c === 'deck.play') { d.playing = true; d.killed = false; } else if (c === 'deck.stop') d.playing = false; else if (c === 'deck.kill') { d.playing = false; d.killed = true; } }
+      else if (c === 'golive.start') S.mac.live = true; else if (c === 'golive.stop') S.mac.live = false; else if (c === 'mic.on') S.mac.mic = true; else if (c === 'mic.off') S.mac.mic = false;
+      audit('studio:' + c); save(); try { window.dispatchEvent(new Event('dw-studio')); } catch (e) {} return { ok: true, demo: true, detail: S.mac.live && c === 'golive.start' ? 'SIM LIVE: nothing is broadcast' : 'DEMO: simulated Mac, nothing was sent' }; }
+    if (p === '/api/studio/link' && M === 'POST') return { ok: false, demo: true, detail: 'DEMO: there is no real Mac link in the demo.' };
+    if (p === '/api/studio/ack' && M === 'POST') return { ok: true, demo: true };
+    /* ---- homepage settings (public site look) kept in this browser ---- */
+    if (p === '/api/site' && M === 'GET') return { config: S.site || SITE_DEF(), defaults: SITE_DEF(), history: S.siteHist.map((h) => ({ id: h.id, ts: h.ts, actor: h.actor })), demo: true };
+    if (p === '/api/site' && M === 'PUT') { S.siteHist.unshift({ id: S.siteSeq++, ts: now(), actor: 'demo-owner', config: S.site || SITE_DEF() }); S.siteHist = S.siteHist.slice(0, 30); S.site = b; audit('site:save (demo)'); save(); return b; }
+    if (p === '/api/site/undo' && M === 'POST') { const h = b.hid ? S.siteHist.find((x) => x.id === +b.hid) : S.siteHist[0]; const hid = q.get('hid'); const hh = hid ? S.siteHist.find((x) => x.id === +hid) : h; if (!hh) throw new Error('nothing to undo'); S.site = hh.config; S.siteHist = S.siteHist.filter((x) => x.id < hh.id); save(); return S.site; }
+    if (p === '/api/site/asset' && M === 'POST') throw new Error('DEMO: pictures are not stored in the demo');
     return undefined;
   }
   /* AI host / Boss / videos demo (lr/mock.js) reads this stand-in; there is no other station engine on this page */

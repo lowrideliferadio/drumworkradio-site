@@ -25,6 +25,8 @@
     init = Object.assign({}, init || {});
     if (demo) {
       if (/^\/media\//.test(u)) return Promise.resolve(new Response('', { status: 404 }));
+      const um = u.match(/^\/api\/uploads\/([^/?]+)/), bsz = init.body && (init.body.size || init.body.byteLength);
+      if (um && (init.method || 'GET') === 'PATCH' && bsz) { const r = window.DW_LR_MOCK.chunk(um[1], bsz); return Promise.resolve(r ? json(r) : new Response('no such upload', { status: 404 })); }
       return new Promise((res) => setTimeout(() => {
         try { res(json(window.DW_LR_MOCK.route(init.method || 'GET', u, init))); }
         catch (e) { res(new Response(String(e.message || e), { status: 409, headers: { 'Content-Type': 'text/plain' } })); }
@@ -64,18 +66,19 @@
   /* WebSocket */
   class DemoSocket {
     constructor(url) {
-      this.url = url; this.readyState = 0; this.binaryType = 'arraybuffer'; const feed = /^\/ws(\?|$)/.test(url);
+      this.url = url; this.readyState = 0; this.binaryType = 'arraybuffer'; const feed = /^\/ws(\/admin)?(\?|$)/.test(url);
       setTimeout(() => {
         this.readyState = 1; this.onopen && this.onopen({});
         if (feed) { const push = () => { try {
           const np = window.DW_LR_MOCK.route('GET', '/api/nowplaying'), ls = window.DW_LR_MOCK.route('GET', '/api/listeners');
           this.onmessage && this.onmessage({ data: JSON.stringify({ type: 'nowplaying', data: np }) });
           this.onmessage && this.onmessage({ data: JSON.stringify({ type: 'listeners', data: { current: ls.current, peak_today: ls.peak_today, peak_all_time: ls.peak_all_time } }) });
-        } catch (e) {} }; push(); this._t = setInterval(push, 3000); }
+        } catch (e) {} }; push(); this._t = setInterval(push, 3000);
+          if (/admin/.test(url)) { const st = () => { try { this.onmessage && this.onmessage({ data: JSON.stringify({ type: 'studio', data: window.DW_LR_MOCK.route('GET', '/api/studio') }) }); } catch (e) {} }; this._h = st; window.addEventListener('dw-studio', st); } }
       }, 30);
     }
     send() { /* demo: audio stays in this browser; nothing is sent */ }
-    close() { clearInterval(this._t); if (this.readyState === 3) return; this.readyState = 3; setTimeout(() => this.onclose && this.onclose({ code: 1000 }), 0); }
+    close() { clearInterval(this._t); if (this._h) window.removeEventListener('dw-studio', this._h); if (this.readyState === 3) return; this.readyState = 3; setTimeout(() => this.onclose && this.onclose({ code: 1000 }), 0); }
   }
   function socket(path) { if (demo) return new DemoSocket(path); return new WebSocket(ORIGIN.replace(/^http/, 'ws') + path); }
   /* Lowride api() helper */

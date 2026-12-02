@@ -153,7 +153,7 @@
     let m;
     const core = window.DW_DEMO_CORE && window.DW_DEMO_CORE.route(M, p, q, b); if (core !== undefined) return core;
     /* auth */
-    if (p === '/api/auth/me') return { user: 'demo-owner', role: 'owner', demo: true };
+    if (p === '/api/auth/me') return { user: 'demo-owner', role: 'owner', demo: true, totp: false, passkeys: [] };
     if (p === '/api/auth/login' || p === '/api/auth/totp' || p === '/api/logout') return { ok: true, demo: true };
     /* station basics */
     if (p === '/api/nowplaying') { const n = np(); return { demo: true, mode: sim() ? 'auto' : 'off', live: false, now: n ? { title: n.title, artist: n.artist, elapsed: 0, duration: n.len || 0 } : {} }; }
@@ -205,7 +205,7 @@
     if (p === '/api/manager/avatar-upload') { if (!/^data:image\//.test(b.image || '')) return { ok: false, error: 'try a JPG or PNG' }; if (b.image.length > 900000) return { ok: false, error: 'demo keeps pictures under ~650 KB in this browser' }; const a = { key: 'u' + uid(), label: 'My upload', src: b.image }; S.avatars.push(a); S.avatars = S.avatars.slice(-3); S.mgr.avatar = a.key; save(); return route('GET', '/api/manager/settings'); }
     if (p === '/manager-status.json') return mgrStatus();
     /* videos */
-    if (p === '/api/videos' && M === 'GET') return { videos: S.videos, usage: null, demo: true };
+    if (p === '/api/videos' && M === 'GET') return { videos: S.videos, usage: { used_bytes: 0, quota_bytes: 1e9, disk_free_bytes: 5e9 }, demo: true };
     if (p === '/api/videos/demo-add') { const id = (S.videos.reduce((a, v) => Math.max(a, v.id), 0) || 0) + 1; const v = { id, title: String(b.title || 'Clip ' + id).slice(0, 100) + ' (demo)', status: 'ready', enabled: false, duration: 0, width: 'demo', height: 'demo', size: b.bytes || 0, src: null, poster: null, demo: true }; S.videos.push(v); save(); return v; }
     if (p === '/api/videos/order') { const o = b.order || []; S.videos.sort((a, c) => o.indexOf(a.id) - o.indexOf(c.id)); save(); return { ok: true }; }
     if ((m = p.match(/^\/api\/videos\/(\d+)$/))) { const id = +m[1]; if (M === 'DELETE') S.videos = S.videos.filter((v) => v.id !== id); else { const v = S.videos.find((x) => x.id === id); if (v) Object.assign(v, b.title ? { title: String(b.title).slice(0, 80) } : {}, b.enabled !== undefined ? { enabled: !!b.enabled } : {}); } save(); return { ok: true }; }

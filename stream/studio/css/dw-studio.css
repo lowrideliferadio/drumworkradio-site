@@ -1,0 +1,7 @@
+/* Drum Work Radio — studio remote: branding + DEMO labels only. Everything else is Lowride's own remote.css. */
+.unit-top img{width:auto;height:40px;max-width:130px;object-fit:contain;background:none}
+.demo-note{position:sticky;top:0;z-index:40;padding:6px 12px;background:#2a2108;border-bottom:1px solid #ffb84a99;color:#ffcf7a;font:600 12px/1.35 Rajdhani,system-ui,sans-serif}
+.demo-note b{font:800 11px Orbitron,sans-serif;letter-spacing:.14em;margin-right:6px}
+.demo-note code{font:11px ui-monospace,Menlo,monospace;color:#fff}
+html:not(.lr-demo) .demo-note{display:none}
+@media (max-width:520px){.demo-note{font-size:11px;padding:5px 10px}}

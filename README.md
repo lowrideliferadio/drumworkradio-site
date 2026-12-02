@@ -37,6 +37,7 @@ The slow auto-swipe carousel uses Instagram's official post embeds (`https://www
 ## Stream control page (`stream/`)
 - **This page is the Lowride control room** (same markup, CSS, JS and 13 menu pages; Drum Work name/logo/colors come from config). The main site and `/studio/` keep the Drum Work dungeon-blue look. `theme.json` can recolor `--accent` / `--accent2`.
 - To go back to the previous hybrid page: `git checkout backup-before-live-rebuild-2026-12-01` (older: `backup-before-lrl-skin-2026-12-01`).
+- **`stream/studio/`** is the Lowride phone studio remote with Drum Work branding (open `…/stream/studio/`; same demo, same config). The repo-root `/studio/` is the theme designer.
 - Rebuilt by `python3 tools/port-lowride.py` from the public Lowride front-end files (see `stream/PARITY.md` for the few listed differences).
 - With no `API_BASE` everything runs as a labeled DEMO; nothing broadcasts. Routes: `stream/API-CONTRACT.md`. Server pieces: `stream/SERVER-PACKAGE.md`.
 - Station identity is config-only (`theme.json` + `stream/config.js` → `IDENTITY`); to reuse for another station see `stream/REUSE-FOR-JLR.md`.

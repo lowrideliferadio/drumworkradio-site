@@ -349,7 +349,7 @@ function patchChunk(id, offset, blob, onProg) {
   });
 }
 async function uploadBytes(file, type, row) {
-  const key = `etb.up:${file.name}:${file.size}:${file.lastModified}`;
+  const key = `dw.up:${file.name}:${file.size}:${file.lastModified}`;
   const chunk = 8 * 1048576;
   let st = null, saved = localStorage.getItem(key), tries = 0;
   if (saved) { try { st = await api('/api/uploads/' + saved); } catch (e) { st = null; } }
@@ -396,7 +396,7 @@ async function watchIngest(st, file, row) {
 }
 async function uploadOne(file, type, row) {
   const st = await uploadBytes(file, type, row);
-  localStorage.removeItem(`etb.up:${file.name}:${file.size}:${file.lastModified}`);
+  localStorage.removeItem(`dw.up:${file.name}:${file.size}:${file.lastModified}`);
   return watchIngest(st, file, row);
 }
 async function runPool(items, limit, fn) {
@@ -425,7 +425,7 @@ $('#up').onchange = async e => {
       const st = await uploadBytes(job.f, type, job.row);
       job.row.update(job.f.size, job.f.size, 'Uploaded — analyzing in the background…', 'analyzing');
       watchIngest(st, job.f, job.row).then(s => {
-        localStorage.removeItem(`etb.up:${job.f.name}:${job.f.size}:${job.f.lastModified}`);
+        localStorage.removeItem(`dw.up:${job.f.name}:${job.f.size}:${job.f.lastModified}`);
         ok.push(job.f.name);
         loadLib().catch(() => {});
       }).catch(err => {
@@ -638,7 +638,7 @@ $('#loginF').onsubmit = async e => { e.preventDefault();
     else r = await post('/api/auth/login', {username:$('#user').value.trim() || 'owner', password:$('#pw').value});
     if (r && r.next === '2fa') {
       if (r.methods.includes('totp')) { $('#totp').hidden = false; $('#totp').focus(); $('#loginErr').textContent = 'Enter the 6-digit code from your authenticator app'; }
-      else $('#loginErr').innerHTML = 'This account uses a passkey — sign in at <a href="../studio/">/studio</a>, then come back.';
+      else $('#loginErr').innerHTML = 'This account uses a passkey — sign in at <a href="studio/">/studio</a>, then come back.';
       return; }
     document.body.classList.remove('need-login'); $('#totp').hidden = true; show(location.hash.slice(1) || 'library'); if (window.mgrAfterLogin) window.mgrAfterLogin();
   } catch (x) { $('#loginErr').textContent = /429|locked/i.test(x.message) ? 'Too many attempts — wait and try again' : 'Wrong account, password or code'; } };
