@@ -110,7 +110,7 @@
     if (p === '/api/library/tree') { const types = [['music', 'Music'], ['sfx', 'Sound FX'], ['jingle', 'Jingle'], ['promo', 'Promo'], ['id', 'Station ID'], ['news', 'News'], ['commercial', 'Commercial'], ['interview', 'Interview']];
       const lib = LIB.map(tOf); return { demo: true, total: lib.length, media_types: types.map(([type, label]) => ({ type, label, count: lib.filter((t) => t.type === type).length })), recent: { 1: 2, 7: 8, 30: lib.length },
         playlists: S.pls.map((x) => ({ id: x.id, name: x.name, n: x.tracks.length })), storage: { used_bytes: 42e6, quota_bytes: 1e9 }, host_segments: { count: 0 } }; }
-    if (p === '/api/library' && M === 'GET') { let r = LIB.map(tOf); const ty = q.get('type'), s = (q.get('q') || '').toLowerCase(), pl = q.get('playlist'), rc = +q.get('recent') || 0;
+    if (p === '/api/library' && M === 'GET') { let r = LIB.map(tOf); const ty = q.get('type'), s = (q.get('q') || '').toLowerCase(), pl = q.get('playlist_id') || q.get('playlist'), rc = +q.get('recent_days') || +q.get('recent') || 0;
       if (q.get('hosts') === '1' || q.get('hosts') === 'true') return [];
       if (ty) r = r.filter((t) => t.type === ty); if (s) r = r.filter((t) => (t.title + ' ' + t.artist).toLowerCase().includes(s));
       if (pl) { const P = S.pls.find((x) => String(x.id) === String(pl)); r = r.filter((t) => P && P.tracks.includes(t.id)); } const lim = +q.get('limit') || 0; if (rc) r = r.filter((t) => t.added_at > now() - rc * 86400); return lim ? r.slice(0, lim) : r; }

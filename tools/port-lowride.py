@@ -107,9 +107,9 @@ HEADTPL = """<!doctype html>
 <link rel="icon" href="assets/favicon-48.png" sizes="48x48">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>try{var u=localStorage.getItem("ui.size");if(u==="compact"||(!u&&innerWidth>900&&innerWidth<1900&&/Macintosh|Windows|Linux/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent)))document.documentElement.classList.add("ui-compact")}catch(e){}</script>
-<link rel="stylesheet" href="css/lrl-core.css?v=lrl2">
+<link rel="stylesheet" href="css/lrl-core.css?v=lrl3">
 %(bx)s
-<link rel="stylesheet" href="css/dw-skin.css?v=lrl2">
+<link rel="stylesheet" href="css/dw-skin.css?v=lrl3">
 <script src="js/theme.js" data-theme-url="../theme.json"></script>
 </head>
 """
@@ -134,7 +134,7 @@ def build_html():
     body = cut(body, 'id="mgrAvatar" data-state="idle" data-view="video"', 'id="mgrAvatar" data-state="idle" data-view="pixel"')
     body = body.replace('href="https://lowrideliferadio.com/#video"', 'href="../#video"')
     body = brand(body).replace('E.T.', '').replace('HOST ONE · HOST TWO · ', 'HOST ONE · HOST TWO').replace('Host Two and/or  on shift', 'Host Two on shift')
-    scripts = '\n'.join('<script src="%s?v=lrl2"></script>' % x if x != 'config.js' else '<script src="config.js"></script>' for x in SCRIPTS)
+    scripts = '\n'.join('<script src="%s?v=lrl3"></script>' % x if x != 'config.js' else '<script src="config.js"></script>' for x in SCRIPTS)
     out = HEADTPL % {'bx': bx} + body.rstrip() + '\n' + scripts + '\n</body></html>\n'
     IDX.write_text(out); print('built index.html', len(out))
 
@@ -164,6 +164,73 @@ SJS = {
    ("k.replace('-', ' ')", "k.replace('lowrider', 'ember').replace('-', ' ')"),
  ],
 }
+def patch_studio_uploads(path):
+    """Mirror dashboard upload resilience (502/503/504 + dropped connections retryable; a failed poll never fails a file)."""
+    s = path.read_text()
+    old = """  // resumable uploads: 4 MB chunks, fsync'd server side; on a drop we ask the server for its offset and continue
+  const CHUNK = 4 * 1048576;
+  async function uploadFile(file, kind) {
+    const key = `etb.up:${file.name}:${file.size}:${file.lastModified}`, list = kind === 'video' ? $('#vuploads') : $('#uploads');"""
+    # after brand() the key is dw.up:
+    old = old.replace('etb.up:', 'dw.up:')
+    if old not in s:
+        # maybe brand didn't change it if we run before brand... we write HEAD+r after brand, so dw.up
+        sys.exit('[studio/remote.js] upload block not found for retry patch')
+    ins = """  /* upload-resilience (2026-12-01, mirrored from the dashboard app.js?v=up2): 502/503/504 and dropped connections are transient. */
+  const UP_TRANSIENT = new Set([502, 503, 504]);
+  const upSleep = ms => new Promise(r => setTimeout(r, ms));
+  async function upApi(path, opt = {}, tries = 40, onWait) {
+    for (let i = 0; ; i++) {
+      let r = null;
+      try {
+        const o = {method: opt.method || 'GET', credentials: 'same-origin', headers: {'X-ETB': '1', ...(opt.headers || {})}};
+        if (opt.json !== undefined) { o.body = JSON.stringify(opt.json); o.headers['Content-Type'] = 'application/json'; }
+        else if (opt.body !== undefined) o.body = opt.body;
+        r = await fetch(path, o);
+      } catch (e) { r = null; }
+      if (r && r.ok) return r.headers.get('content-type')?.includes('json') ? r.json() : r.text();
+      if (r && r.status === 401) { showLogin(); throw new Error('signed out'); }
+      if (r && !UP_TRANSIENT.has(r.status)) {
+        const t = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text();
+        const err = new Error((t && t.detail) || t || ('HTTP ' + r.status)); err.status = r.status; throw err;
+      }
+      if (i >= tries) { const err = new Error('server not answering'); err.transient = true; throw err; }
+      if (onWait) onWait(i + 1);
+      await upSleep(Math.min(30000, 1000 * 2 ** Math.min(i, 5)) * (0.75 + Math.random() * 0.5));
+    }
+  }
+""" + old
+    s = s.replace(old, ins, 1)
+    a = "    try { m = saved ? await api('/api/uploads/' + saved) : null; } catch (e) { m = null; }\n    if (!m || m.status !== 'receiving') m = await api('/api/uploads', {method: 'POST', json: {name: file.name, size: file.size, type: $('#upType').value, category: $('#upCat').value || null}});\n    localStorage.setItem(key, m.id); let tries = 0;\n    while (m.offset < m.size) {\n      try { const end = Math.min(m.size, m.offset + CHUNK);\n        m = await api('/api/uploads/' + m.id, {method: 'PATCH', headers: {'Upload-Offset': String(m.offset), 'Content-Type': 'application/offset+octet-stream'}, body: file.slice(m.offset, end)});\n        tries = 0; bar.style.width = (m.offset / m.size * 100) + '%'; stl.textContent = `${fmtB(m.offset)} / ${fmtB(m.size)}`;\n      } catch (e) { tries++; stl.textContent = `connection dropped — resuming (${tries})…`; await new Promise(r => setTimeout(r, Math.min(15000, 1000 * 2 ** tries)));\n        try { m = await api('/api/uploads/' + m.id); } catch (_) {} if (tries > 12) { stl.textContent = 'paused — reopen this page to resume'; return; } }\n    }\n    stl.textContent = 'checking audio (decode, loudness, BPM, duplicates)…';\n    for (let i = 0; i < 600 && m.status === 'processing'; i++) { await new Promise(r => setTimeout(r, 1000)); m = await api('/api/uploads/' + m.id); }\n    localStorage.removeItem(key);\n    if (m.status === 'done') { row.classList.add('ok'); stl.textContent = `✓ in the library · ${m.track.lufs != null ? m.track.lufs.toFixed(1) + ' LUFS' : ''}${m.track.bpm ? ' · ' + Math.round(m.track.bpm) + ' BPM' : ''}${m.track.has_art ? ' · artwork' : ''}`; loadLib(); }\n    else { row.classList.add('bad'); stl.textContent = '✕ rejected: ' + (m.reason || m.status); }"
+    b = """    const wait = n => { stl.textContent = `Server busy — retrying (${n})…`; };
+    try { m = saved ? await upApi('/api/uploads/' + saved, {}, 8, wait) : null; } catch (e) { if (String(e.message) === 'signed out') throw e; m = null; }
+    if (!m || (m.status !== 'receiving' && m.status !== 'processing' && m.status !== 'queued')) m = await upApi('/api/uploads', {method: 'POST', json: {name: file.name, size: file.size, type: $('#upType').value, category: $('#upCat').value || null}}, 40, wait);
+    localStorage.setItem(key, m.id); let tries = 0;
+    while (m.status === 'receiving' && m.offset < m.size) {
+      try { const end = Math.min(m.size, m.offset + CHUNK);
+        m = await upApi('/api/uploads/' + m.id, {method: 'PATCH', headers: {'Upload-Offset': String(m.offset), 'Content-Type': 'application/offset+octet-stream'}, body: file.slice(m.offset, end)}, 1);
+        tries = 0; bar.style.width = (m.offset / m.size * 100) + '%'; stl.textContent = `${fmtB(m.offset)} / ${fmtB(m.size)}`;
+      } catch (e) { if (String(e.message) === 'signed out') throw e; tries++; stl.textContent = `Server busy or connection dropped — resuming (${tries})…`; await upSleep(Math.min(30000, 1000 * 2 ** Math.min(tries, 5)) * (0.75 + Math.random() * 0.5));
+        try { m = await upApi('/api/uploads/' + m.id, {}, 3); } catch (_) { if (String(_.message) === 'signed out') throw _; } if (tries > 40) { stl.textContent = 'paused — reopen this page to resume'; return; } }
+    }
+    stl.textContent = 'checking audio (decode, loudness, BPM, duplicates)…';
+    const t0 = Date.now(); let notFound = 0;
+    while (m.status === 'processing' || m.status === 'queued' || m.status === 'receiving') {
+      if (Date.now() - t0 > 3 * 3600 * 1000) { row.classList.add('ok'); stl.textContent = '⏳ queued on server — it will appear in the Library by itself'; return; }
+      await upSleep(Date.now() - t0 > 5 * 60 * 1000 ? 10000 : 800);
+      try { m = await upApi('/api/uploads/' + m.id, {}, 6); notFound = 0; }
+      catch (e) { if (String(e.message) === 'signed out') throw e; if (e.status === 404 && ++notFound >= 5) throw new Error('upload not found on server'); }
+    }
+    localStorage.removeItem(key);
+    if (m.status === 'rejected' && /^duplicate/i.test(m.reason || '')) { row.classList.add('ok'); stl.textContent = '✓ already in the library — ' + (m.reason || '').slice(0, 90); loadLib(); }
+    else if (m.status === 'done') { row.classList.add('ok'); stl.textContent = `✓ in the library · ${m.track.lufs != null ? m.track.lufs.toFixed(1) + ' LUFS' : ''}${m.track.bpm ? ' · ' + Math.round(m.track.bpm) + ' BPM' : ''}${m.track.has_art ? ' · artwork' : ''}`; loadLib(); }
+    else { row.classList.add('bad'); stl.textContent = '✕ rejected: ' + (m.reason || m.status); }"""
+    if a not in s:
+        sys.exit('[studio/remote.js] upload loop not found for retry patch')
+    s = s.replace(a, b, 1)
+    path.write_text(s)
+    print('studio upload retry patched')
+
 def build_studio():
     for sub in ('js', 'css', 'assets'): (OUT_STUDIO / sub).mkdir(parents=True, exist_ok=True)
     import shutil
@@ -172,17 +239,28 @@ def build_studio():
     (OUT_STUDIO / 'js' / 'vfd.js').write_text(HEAD + brand((SRC_STUDIO / 'js' / 'vfd.js').read_text()))
     r = brand(patch((SRC_STUDIO / 'js' / 'remote.js').read_text(), SJS['remote.js'], 'studio/remote.js'))
     (OUT_STUDIO / 'js' / 'remote.js').write_text(HEAD + r)
+    patch_studio_uploads(OUT_STUDIO / 'js' / 'remote.js')
     h = (SRC_STUDIO / 'index.html').read_text()
     h = cut(h, '<title>Studio · Lowride Life Radio</title>', '<title>Studio · Drum Work Radio (DEMO · NOT CONNECTED)</title>')
     h = cut(h, '<link rel="icon" href="assets/favicon-32.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">', '<link rel="icon" href="../assets/favicon-32.png"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">')
-    h = cut(h, '<link rel="stylesheet" href="css/remote.css?v=20261130-editor1">', '<link rel="stylesheet" href="css/remote.css?v=std1"><link rel="stylesheet" href="css/dw-studio.css?v=std1">\n<script src="../js/theme.js" data-theme-url="../../theme.json"></script>')
+    h = cut(h, '<link rel="stylesheet" href="css/remote.css?v=20261130-editor1">', '<link rel="stylesheet" href="css/remote.css?v=std2"><link rel="stylesheet" href="css/dw-studio.css?v=std2">\n<script src="../js/theme.js" data-theme-url="../../theme.json"></script>')
     h = cut(h, '<body>', '<body>\n<div class="demo-note" data-lr-demo role="note"><b>DEMO · SIMULATED STUDIO</b> — not connected to any server. Nothing is broadcast; the Mac studio app, decks and GO LIVE are simulated; listeners and tracks are samples. Real station: set API_BASE in stream/config.js.</div>')
     h = cut(h, '<img src="assets/logo-96.webp" alt="" width="40" height="40">', '<img src="../assets/kndrx-logo-white.png" alt="Drum Work Radio">')
     h = cut(h, '<script src="js/vfd.js"></script><script src="js/remote.js?v=20261130-poll1"></script>',
-      '<script src="../config.js"></script><script src="../lr/demo-core.js?v=lrl2"></script><script src="../lr/mock.js?v=lrl2"></script><script src="../lr/bridge.js?v=lrl2"></script>\n<script src="js/identity.js?v=std1"></script><script src="js/vfd.js?v=std1"></script><script src="js/remote.js?v=std1"></script>')
+      '<script src="../config.js"></script><script src="../lr/demo-core.js?v=lrl3"></script><script src="../lr/mock.js?v=lrl3"></script><script src="../lr/bridge.js?v=lrl3"></script>\n<script src="js/identity.js?v=std2"></script><script src="js/vfd.js?v=std2"></script><script src="js/remote.js?v=std2"></script>')
     h = brand(h).replace('E.T.', '')
     (OUT_STUDIO / 'index.html').write_text(h)
     print('built studio', len(h))
+
+def build_css():
+    src = (SRC / 'style.css').read_text()
+    if src.startswith('/*'):
+        src = src[src.find('*/')+2:].lstrip()
+    head = ('/* Drum Work stream page: Lowride control-room skin (public front-end stylesheet).\n'
+            '   Asset paths point at stream/assets/lrl/. No station logos or mascot art are included.\n'
+            '   Visual default is this skin; theme.json may recolor --accent / --accent2 only. */\n')
+    (ROOT / 'stream' / 'css' / 'lrl-core.css').write_text(head + src.replace('url(assets/', 'url(../assets/lrl/'))
+    print('lrl-core.css', len(src))
 
 def scan():
     bad = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b|lowrideliferadio\.com|api[_-]?key\s*[:=]|password\s*[:=]\s*["\'][^"\']+|BEGIN [A-Z ]*PRIVATE KEY|gsk_|AIza|sk-[A-Za-z0-9]{20}|E\.T\.TATTOO|\bMimi\b|\bLola\b')
@@ -195,4 +273,4 @@ def scan():
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    build_js(); build_html(); build_studio(); scan()
+    build_js(); build_html(); build_css(); build_studio(); scan()

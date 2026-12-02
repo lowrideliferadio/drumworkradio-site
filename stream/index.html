@@ -10,7 +10,7 @@
 <link rel="icon" href="assets/favicon-48.png" sizes="48x48">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>try{var u=localStorage.getItem("ui.size");if(u==="compact"||(!u&&innerWidth>900&&innerWidth<1900&&/Macintosh|Windows|Linux/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent)))document.documentElement.classList.add("ui-compact")}catch(e){}</script>
-<link rel="stylesheet" href="css/lrl-core.css?v=lrl2">
+<link rel="stylesheet" href="css/lrl-core.css?v=lrl3">
 <style id="bx-css">
 .bx-panel{display:flex;flex-direction:column;gap:.5rem;margin:.75rem 0}
 .bx-panel[hidden]{display:none}
@@ -29,7 +29,7 @@
 .bx-upwrap[hidden]{display:none}
 .bx-upload-main{font-size:1.05rem;font-weight:700;padding:.75rem 1.2rem;border-radius:12px;background:#f2b705;color:#111;border:0;min-height:44px;cursor:pointer}
 </style>
-<link rel="stylesheet" href="css/dw-skin.css?v=lrl2">
+<link rel="stylesheet" href="css/dw-skin.css?v=lrl3">
 <script src="js/theme.js" data-theme-url="../theme.json"></script>
 </head>
 <body class="theme-et">
@@ -64,7 +64,6 @@
     <a href="#playblocks" data-p="playblocks"><i class="led"></i>Playblocks</a>
     <a href="#rules" data-p="rules"><i class="led"></i>Separation Rules</a>
     <a href="#events" data-p="events"><i class="led"></i>Scheduled Events</a>
-    <a href="#events" class="subnav" data-evgo="group"><i class="led"></i>↳ Group Chat <b class="badge" id="snNavBadge"></b></a>
     <a href="#events" class="subnav" data-evgo="manager"><i class="led"></i>↳ Manager</a>
     <div class="grp silk">SYSTEM</div>
     <a href="#listeners" data-p="listeners"><i class="led"></i>Listeners</a>
@@ -204,7 +203,7 @@
                 <button class="cap green lit" type="submit">Save</button></form>
               <div class="sn-research" id="snResearchBox">
                 <div class="silk" style="margin-top:10px">RESEARCH TOPICS <span class="sub2" id="snResCount"></span></div>
-                <div class="sub2">Add anything you want the crew to dig into. They search the free web, write a short fact sheet with sources, and use it in upcoming breaks, talk shows and Group Chat. Facts only from sources.</div>
+                <div class="sub2">Add anything you want the crew to dig into. They search the free web, write a short fact sheet with sources, and use it in upcoming breaks and talk shows. Facts only from sources.</div>
                 <form class="sn-row" id="snResAdd" style="margin-top:4px">
                   <input class="input" id="snResText" maxlength="120" placeholder="e.g. history of the drum machine" style="flex:2" autocomplete="off">
                   <select class="input" id="snResPrio" aria-label="Priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select>
@@ -430,8 +429,25 @@
 
     <section class="page" id="p-playblocks"><div class="ph"><h1>PLAYBLOCKS</h1><span class="sp"></span><button class="cap blue lit">＋ New playblock</button></div><div class="cols" id="pbs" style="grid-template-columns:repeat(3,1fr);height:auto"></div></section>
     <section class="page" id="p-rules"><div class="ph"><h1>SEPARATION RULES</h1></div><div class="box plate" style="max-width:640px"><div class="kv" id="rules"></div><div style="margin-top:14px"><button class="cap green lit" id="saveRules">Save rules</button></div></div></section>
-    <section class="page" id="p-events"><div class="ph"><h1>SCHEDULED EVENTS</h1><span class="sp"></span><div class="seg" id="evTabs" role="tablist"><button type="button" class="cap lit on-sw" role="tab" data-evtab="events">Events</button><button type="button" class="cap" role="tab" data-evtab="group">Group Chat <b class="digits glow-a" id="snGroupBadge"></b></button><button type="button" class="cap" role="tab" data-evtab="manager">Manager</button></div></div>
-      <div id="evPaneEvents"><div class="box plate"><table class="grid" id="evs"></table></div></div>
+    <section class="page" id="p-events"><div class="ph"><h1>SCHEDULED EVENTS</h1><span class="sp"></span><div class="seg" id="evTabs" role="tablist"><button type="button" class="cap lit on-sw" role="tab" data-evtab="events">Events</button><button type="button" class="cap" role="tab" data-evtab="manager">Manager</button></div></div>
+      <div id="evPaneEvents"><div class="box plate"><table class="grid" id="evs"></table></div>
+          <div class="sn-chat lcd" id="snGroupBox"><div class="sn-chat-h"><span class="silk">CREW SEGMENTS</span></div>
+            <div id="snGroupLog" hidden></div>
+            <div class="sn-row sn-quick"><span class="silk">ON THE SPOT</span>
+              <input class="input" id="snQuickText" maxlength="240" autocomplete="off" placeholder="Anything: a roast, a fake ad, hot take, absurd story…" style="flex:1;min-width:180px">
+              <button class="cap amber lit" id="snQuickAir" type="button">Air after this track</button>
+              <span class="sub2" id="snQuickNote">Blank = surprise me. The crew researches, writes and voices it, then it airs at the end of this track. You can also tell them in chat: "make a segment about…"</span></div>
+            <div class="sn-row sn-crewseg"><span class="silk">CREW SEGMENT</span>
+              <select id="snCrewFmt" aria-label="Segment format"><option value="">Surprise me</option><option value="hot_takes">Hot takes</option><option value="hiphop_history">Hip hop history minute</option><option value="callin_skit">Call-in line</option><option value="gta_roundtable">Game &amp; pop culture roundtable</option><option value="would_you_rather">Would you rather</option><option value="roast_track">Roast the last track</option></select>
+              <button class="cap" id="snCrewAir" type="button">Air it next</button><span class="sub2" id="snCrewAirNote">Needs Host Two on shift. Takes ~1 min to build, then airs after the current song.</span></div>
+            <!-- SHOW IDEAS: hidden while html[data-show-ideas] is not "on". Keep the nodes so sonia.js can still update them without errors. -->
+            <div class="sn-show-ideas">
+            <div class="sn-ideas-h" style="margin-top:6px"><div class="silk">SHOW IDEAS · NEED YOUR OK <span class="sub2" id="snIdeaCount"></span></div><button class="cap ice" type="button" id="snApproveAll" disabled>Approve All</button></div>
+            <div class="sn-ideas" id="snIdeas"><span class="sub2">No ideas yet.</span></div>
+            </div>
+            <div class="silk" style="margin-top:10px">PLANNED BITS · PERSONALITY BANK <span class="sub2" id="snBankCount"></span></div>
+            <div class="sn-ideas" id="snBank"><span class="sub2">Bits they write for after upcoming tracks land here. Off-air until you approve one.</span></div>
+          </div></div>
 
       <div id="evPaneManager" hidden>
         <div class="box plate mgr-wrap">
@@ -519,41 +535,7 @@
         </div>
       </div>
 
-      <div id="evPaneGroup" hidden>
-          <div class="sn-chat lcd" id="snGroupBox">
-            <div class="sn-chat-h"><span class="silk">GROUP CHAT · <b class="digits glow-c" id="snGroupNames">HOST ONE · HOST TWO</b></span>
-              <span class="sub2" id="snGroupMeta">The crew chats here. Nothing airs until you approve it.</span>
-              <button class="cap" type="button" id="snGroupAuto" role="switch" title="Let them chat on their own every so often">Auto-chat</button>
-              <label class="sub2 sn-every-lab" for="snGroupEvery">every</label>
-              <select id="snGroupEvery" class="input" aria-label="Auto-chat interval">
-                <option value="10">10 min</option>
-                <option value="15">15 min</option>
-                <option value="20">20 min</option>
-                <option value="35">35 min</option>
-                <option value="60">60 min</option>
-              </select>
-              <button class="cap" type="button" id="snGroupRiff">Let them riff</button>
-              <button class="cap" type="button" id="snGroupClear">Clear</button></div>
-            <div class="sn-chat-log" id="snGroupLog" role="log" aria-live="polite"></div>
-            <div class="sn-row sn-quick"><span class="silk">ON THE SPOT</span>
-              <input class="input" id="snQuickText" maxlength="240" autocomplete="off" placeholder="Anything: a roast, a fake ad, hot take, absurd story…" style="flex:1;min-width:180px">
-              <button class="cap amber lit" id="snQuickAir" type="button">Air after this track</button>
-              <span class="sub2" id="snQuickNote">Blank = surprise me. The crew researches, writes and voices it, then it airs at the end of this track. You can also tell them in chat: "make a segment about…"</span></div>
-            <div class="sn-row sn-crewseg"><span class="silk">CREW SEGMENT</span>
-              <select id="snCrewFmt" aria-label="Segment format"><option value="">Surprise me</option><option value="hot_takes">Hot takes</option><option value="hiphop_history">Hip hop history minute</option><option value="callin_skit">Call-in line</option><option value="gta_roundtable">Game &amp; pop culture roundtable</option><option value="would_you_rather">Would you rather</option><option value="roast_track">Roast the last track</option></select>
-              <button class="cap" id="snCrewAir" type="button">Air it next</button><span class="sub2" id="snCrewAirNote">Needs Host Two on shift. Takes ~1 min to build, then airs after the current song.</span></div>
-            <form class="sn-chat-in" id="snGroupForm">
-              <input class="input" id="snGroupText" maxlength="1200" autocomplete="off" placeholder="Jump into the crew's chat…">
-              <button class="cap cyan lit" type="submit">Send</button></form>
-            <!-- SHOW IDEAS: hidden while html[data-show-ideas] is not "on". Keep the nodes so sonia.js can still update them without errors. -->
-            <div class="sn-show-ideas">
-            <div class="sn-ideas-h" style="margin-top:6px"><div class="silk">SHOW IDEAS · NEED YOUR OK <span class="sub2" id="snIdeaCount"></span></div><button class="cap ice" type="button" id="snApproveAll" disabled>Approve All</button></div>
-            <div class="sn-ideas" id="snIdeas"><span class="sub2">No ideas yet.</span></div>
-            </div>
-            <div class="silk" style="margin-top:10px">PLANNED BITS · PERSONALITY BANK <span class="sub2" id="snBankCount"></span></div>
-            <div class="sn-ideas" id="snBank"><span class="sub2">Bits they write for after upcoming tracks land here. Off-air until you approve one.</span></div>
-          </div>
-      </div></section>
+    </section>
     <section class="page" id="p-listeners">
       <div class="ph"><h1>LISTENERS</h1><span class="exdata" id="exData">EXAMPLE DATA</span><span class="sp"></span>
         <div class="seg" id="geoDays"><button class="cap lit" data-v="1">Today</button><button class="cap" data-v="7">7 days</button><button class="cap" data-v="30">30 days</button></div></div>
@@ -618,15 +600,15 @@
 <div class="login"><form class="plate box login-card" id="loginF"><div class="brand" style="min-width:0"><div class="logo"><img src="assets/kndrx-logo-white.png" alt="Drum Work Radio"></div><div><div class="word" style="font-size:20px">DRUM WORK RADIO</div><div class="sub">BROADCASTER</div></div></div>
   <input class="input" id="user" name="username" placeholder="Account (owner)" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next"><input class="input" type="password" id="pw" name="password" placeholder="Password" autocomplete="current-password" enterkeyhint="go"><input class="input" id="totp" name="totp" hidden inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" enterkeyhint="go"><button type="submit" class="cap blue lit" id="loginBtn">Sign in</button><div class="sub2" id="loginErr" role="alert"></div></form></div>
 <script src="config.js"></script>
-<script src="lr/demo-core.js?v=lrl2"></script>
-<script src="lr/mock.js?v=lrl2"></script>
-<script src="lr/bridge.js?v=lrl2"></script>
-<script src="lr/app.js?v=lrl2"></script>
-<script src="lr/onair.js?v=lrl2"></script>
-<script src="lr/schedule-edit.js?v=lrl2"></script>
-<script src="lr/videos.js?v=lrl2"></script>
-<script src="lr/boss-room.js?v=lrl2"></script>
-<script src="lr/sonia.js?v=lrl2"></script>
-<script src="lr/boss-super.js?v=lrl2"></script>
-<script src="lr/identity.js?v=lrl2"></script>
+<script src="lr/demo-core.js?v=lrl3"></script>
+<script src="lr/mock.js?v=lrl3"></script>
+<script src="lr/bridge.js?v=lrl3"></script>
+<script src="lr/app.js?v=lrl3"></script>
+<script src="lr/onair.js?v=lrl3"></script>
+<script src="lr/schedule-edit.js?v=lrl3"></script>
+<script src="lr/videos.js?v=lrl3"></script>
+<script src="lr/boss-room.js?v=lrl3"></script>
+<script src="lr/sonia.js?v=lrl3"></script>
+<script src="lr/boss-super.js?v=lrl3"></script>
+<script src="lr/identity.js?v=lrl3"></script>
 </body></html>

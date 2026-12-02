@@ -789,12 +789,12 @@
     if ($('#evPaneGroup')) $('#evPaneGroup').hidden = t !== 'group';
     if ($('#evPaneManager')) $('#evPaneManager').hidden = t !== 'manager';
     try { localStorage.setItem('sn.evtab', t); } catch (e) {}
-    if (t === 'group') loadGroup();
+    if (t === 'events') loadGroup();
     if (t === 'manager') startMgr(); else stopMgr();
   }
   $$('[data-evtab]').forEach(b => b.onclick = () => showEvTab(b.dataset.evtab));
-  try { const ev0 = localStorage.getItem('sn.evtab'); if (ev0 === 'group' || ev0 === 'manager') showEvTab(ev0); } catch (e) {}
-  $$('[data-evgo]').forEach(a => a.addEventListener('click', () => setTimeout(() => showEvTab(a.dataset.evgo || 'group'), 30)));
+  try { const ev0 = localStorage.getItem('sn.evtab'); if (ev0 === 'manager') showEvTab(ev0); } catch (e) {}
+  $$('[data-evgo]').forEach(a => a.addEventListener('click', () => setTimeout(() => showEvTab(a.dataset.evgo || 'manager'), 30)));
 
   let MGR_T = null;
   function stopMgr() { if (MGR_T) { clearInterval(MGR_T); MGR_T = null; } if (window.mgrPixel && window.mgrPixel.pause) window.mgrPixel.pause(); }
@@ -1175,7 +1175,7 @@
       if (u) u.textContent = 'Waiting for the first status update…';
     }
   }
-  addEventListener('hashchange', () => { if (location.hash === '#events' && GTAB === 'group') loadGroup(); });
+  addEventListener('hashchange', () => { if (location.hash === '#events' && GTAB === 'events') loadGroup(); });
   const IDEA_LBL = {talk_show: 'talk show', segment: 'segment', mix: 'mix', skit: 'skit', jingle: 'jingle', contest: 'contest', other: 'idea', setlist_swap: 'set swap', bit: 'bit'};
 
   function fmtChatTs(ts) {
@@ -1282,7 +1282,7 @@
     if (n) load();
     say(err ? ('Approved ' + n + ', then failed: ' + err.message) : (n + ' show idea' + (n === 1 ? '' : 's') + ' approved.' + (last && last.result ? ' ' + last.result : '')));
   });
-  setInterval(() => { if (!document.hidden && GTAB === 'group' && location.hash === '#events') loadGroup(); }, 15000);
+  setInterval(() => { if (!document.hidden && GTAB === 'events' && location.hash === '#events') loadGroup(); }, 15000);
 
   loadHosts(); loadBeds(); load(); loadChat(); loadResearch(); loadGroup();
   setInterval(() => { if (!document.hidden && location.hash === '#onair') load(); }, 20000);

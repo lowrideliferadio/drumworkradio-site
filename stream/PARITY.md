@@ -20,7 +20,7 @@
 | SCHEDULE | yes (calendar + show editor) | `/api/schedule`, `/api/shows*`, `/api/playblocks` |
 | VIDEOS | yes | `/api/videos*` |
 | PLAYBLOCKS · SEPARATION RULES · SCHEDULED EVENTS | yes | `/api/playblocks`, `/api/rules`, `/api/events` |
-| GROUP CHAT · MANAGER (sub-pages of Scheduled Events) | yes | `/api/sonia/group*`, `/api/manager/*`, `/manager-status.json` |
+| MANAGER (sub-page of Scheduled Events) | yes (Group Chat tab removed 2026-12-01, same as Lowride `sonia.js?v=nogrp1`) | `/api/manager/*`, `/manager-status.json`. Crew segments / on-the-spot live under Events. `/api/sonia/group*` still exists on the server but has no tab. |
 | LISTENERS · HEALTH · WIDGETS · SETTINGS | yes | `/api/listeners*`, `/api/ops/health`, `/api/audit`, `/api/health`, `/api/auth/*` |
 
 Honest limits: demo voices never speak (female voice names only); the demo AI host answers from rules; GO LIVE in demo only runs the mic/FX in the browser; uploads add a title only. The API contract has been tried only against these mocks.
@@ -31,3 +31,13 @@ Copy of Lowride's public phone console at `/studio/` (the "studio remote": ON AI
 - **Demo.** With no `API_BASE` it uses the same `lr/demo-core.js` + `lr/mock.js` + `lr/bridge.js` as the stream page: simulated now playing, queue, playlists, rotation override, jingles, library, uploads (title only), videos, health/ops, homepage settings (kept in this browser, nothing published), and a **simulated Mac studio app** (decks A/B, GO LIVE, mic; `SIM LIVE`, nothing is sent). `/ws/admin` is a local feed. A DEMO bar shows at the top.
 - **Routes (real station).** `/api/auth/*`, `/api/remote/{state,playnow,jingle}`, `/api/rotation`, `/api/playlists*`, `/api/playblocks`, `/api/queue*`, `/api/library*`, `/api/uploads*`, `/api/videos*`, `/api/ops/*`, `/api/kill`, `/api/skip`, `/api/site{,/undo,/asset}`, `/api/studio{,/cmd,/link,/ack}` and WebSocket `/ws/admin` (Mac app side: `/ws/studio`). Same contract as Lowride's server.
 - **Differences.** Branding only, plus: the SETTINGS tab edits the *homepage look* through Lowride's `/api/site` schema (scheme names keep Lowride's keys, "lowrider-red" is labelled "ember red"); its preview frame shows the Drum Work public site and background-preset thumbnails are blank (the Lowride art is not copied). Drum Work's own public site is themed from `theme.json` / the root `/studio/` designer; wiring `/api/site` to it needs the station server.
+
+## Lowride dashboard updates mirrored 2026-12-01 (evening)
+Diff of the public Lowride files against the versions this port was based on, then `python3 tools/port-lowride.py`. Cache-bust `?v=lrl3` (studio remote `?v=std2`).
+
+1. **Library search covers all media** (`app.js?v=search1`, plus `style.css?v=search1` sticky search bar / empty state). Typing in the Library tab no longer implies `type=music`, so a promo/jingle/interview name hits. Demo `/api/library` accepts `playlist_id` / `recent_days` and returns every type when `type` is omitted.
+2. **Play Next / queue list lag** (`app.js?v=queue1`): the row moves or disappears immediately (`optQueue`); the list is not repainted while a row is being dragged; a failed server call refreshes the real order.
+3. **Group Chat tab removed** (`sonia.js?v=nogrp1`, `index.html`, `style.css`): no nav item, no Events tab, no `#evPaneGroup`. On-the-spot / crew segment / show ideas moved under the Events pane. `sonia.js` still contains leftover group-chat helpers so missing nodes do not throw.
+4. **Upload retry** (`app.js?v=up2`): 502/503/504 and dropped connections are retried with backoff; a failed status poll never fails the file; after a long wait the row says "queued on server"; a duplicate rejection is shown as already in the library.
+
+**Studio remote (`stream/studio/`).** Lowride's public `/studio/` files were unchanged (`remote.js?v=20261130-poll1`), so (1)–(3) were not in that tree: its library search already queries all types unless a type is picked, it has no Group Chat tab, and it has no dashboard-style Play Next list. Item (4) was still mirrored into `stream/studio/js/remote.js` (same 502 retry rules) so both Drum Work pages are safe when a real station exists.

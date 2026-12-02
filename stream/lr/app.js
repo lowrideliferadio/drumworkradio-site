@@ -160,8 +160,9 @@ async function loadStorage(t) { t = t || await api('/api/library/tree');
   const pct = t.storage.used_bytes / t.storage.quota_bytes; const segs = 24;
   $('#sto').innerHTML = Array.from({length:segs}, (_, i) => `<i class="${i / segs < Math.max(pct, .02) ? 'on' + (i / segs > .75 ? ' w' : '') : ''}"></i>`).join('');
   $('#stoTxt').textContent = `${(t.storage.used_bytes / 1e9).toFixed(1)} / ${(t.storage.quota_bytes / 1e9).toFixed(0)} GB`; }
-async function loadLib() {
-  const t = await api('/api/library/tree'); loadStorage(t);
+function paintLibTree(t) {
+  if (!t) return;
+  loadStorage(t);
   const row = (k, v, lbl, n, led = '') => `<div class="row ${JSON.stringify(LIBF[k]) === JSON.stringify(v) ? 'on' : ''}" data-k="${k}" data-v='${JSON.stringify(v)}'><i class="led ${led}"></i>${lbl}<span class="n">${n}</span></div>`;
   const hostN = (t.host_segments && t.host_segments.count) || 0;
   $('#tree').innerHTML = `<h3><i class="led on blue"></i>MEDIA</h3>` + row('type', null, 'All media', t.total, 'on') +
@@ -171,21 +172,54 @@ async function loadLib() {
     `<div class="hd">Playlists</div>` + t.playlists.map(p => row('playlist', p.id, '♫ ' + esc(p.name), p.n, 'blue on')).join('') +
     `<div class="hd">Uploads</div><div class="row" onclick="document.getElementById('up').click()"><i class="led"></i>⬆ Upload media…</div>`;
   $$('#tree .row[data-k]').forEach(r => r.onclick = () => { const k = r.dataset.k; LIBF = {type:null, recent:null, playlist:null, q:LIBF.q, hosts:false, library:false}; LIBF[k] = JSON.parse(r.dataset.v); loadLib(); });
-  const pct = t.storage.used_bytes / t.storage.quota_bytes; const segs = 24;
-  $('#sto').innerHTML = Array.from({length:segs}, (_, i) => `<i class="${i / segs < Math.max(pct, .02) ? 'on' + (i / segs > .75 ? ' w' : '') : ''}"></i>`).join('');
-  $('#stoTxt').textContent = `${(t.storage.used_bytes / 1e9).toFixed(1)} / ${(t.storage.quota_bytes / 1e9).toFixed(0)} GB`;
-  const qs = new URLSearchParams(); if (LIBF.hosts) qs.set('host_segments', '1'); if (LIBF.type) qs.set('type', LIBF.type); if (LIBF.recent) qs.set('recent_days', LIBF.recent); if (LIBF.playlist) qs.set('playlist_id', LIBF.playlist); if (LIBF.q) qs.set('q', LIBF.q);
-  if (LIBF.library) qs.set('limit', '1000');
+}
+
+let _libGen = 0;
+function libQueryString() {
+  const q = (LIBF.q || '').trim();
+  const qs = new URLSearchParams();
+  if (LIBF.hosts) qs.set('host_segments', '1');
+  /* The Library tab is an implicit type=music filter. Searching from that tab
+     returned no hits for names that only appear on promos/jingles/interviews
+     (e.g. "lowride life"). A typed search queries all media unless the owner
+     picked a type, playlist, or Host One/Host Two from the tree. */
+  const implicitMusic = !!LIBF.library && !LIBF.playlist && !LIBF.hosts;
+  if (LIBF.type && !(q && implicitMusic)) qs.set('type', LIBF.type);
+  if (LIBF.recent && !q) qs.set('recent_days', LIBF.recent);
+  if (LIBF.playlist) qs.set('playlist_id', LIBF.playlist);
+  if (q) qs.set('q', q);
+  if (LIBF.library || q) qs.set('limit', '1000');
+  return qs;
+}
+async function loadLib(opts) {
+  opts = opts || {};
+  const gen = ++_libGen;
+  if ($('#q')) LIBF.q = $('#q').value;
+  const q = (LIBF.q || '').trim();
+  const qs = libQueryString();
+  const treeP = (opts.fromSearch && window._LIBTREE)
+    ? Promise.resolve(window._LIBTREE)
+    : api('/api/library/tree').then(t => { window._LIBTREE = t; return t; });
+  treeP.then(t => { if (gen === _libGen) paintLibTree(t); }).catch(e => { if (String(e && e.message) !== 'auth') console.warn(e); });
   const rows = await api('/api/library?' + qs);
-  $('#libCount').textContent = `${rows.length} ITEMS`;
+  if (gen !== _libGen) return;
+  const widened = !!(q && LIBF.library && !LIBF.hosts && !LIBF.playlist);
+  $('#libCount').textContent = q
+    ? (rows.length ? `${rows.length} RESULT${rows.length === 1 ? '' : 'S'} FOR “${q}”` + (widened ? ' · ALL MEDIA' : '') : `NO MATCHES FOR “${q}”`)
+    : `${rows.length} ITEMS`;
   window._LIBROWS = rows;
   $$('#p-library .ph .seg .cap').forEach(x => x.classList.toggle('lit', LIBF.library ? x.dataset.v === 'library' : LIBF.hosts ? x.dataset.v === 'hosts' : (LIBF.recent ? x.dataset.v === String(LIBF.recent) : x.dataset.v === 'all')));
   const hostTh = LIBF.hosts ? '<th>Host</th>' : '';
+  const emptyRow = !rows.length
+    ? `<tr class="lib-empty"><td colspan="${LIBF.hosts ? 11 : 10}">${q
+        ? `No tracks match “${esc(q)}”.${widened ? ' Searched the whole library (music, promos, jingles, interviews, IDs).' : ' Try a shorter word, or choose All.'}`
+        : 'No tracks in this view.'}</td></tr>`
+    : '';
   $('#tracks').innerHTML = `<tr><th><input type="checkbox" id="tagChkAll" title="Select all"></th><th></th><th>Title / Artist</th>${hostTh}<th class="lib-qacts">Queue</th><th>Type</th><th>Length</th><th>Loudness</th><th>BPM</th><th>Plays</th><th>Added</th></tr>` +
     rows.map((r, i) => `<tr data-id="${r.id}" class="${SEL === r.id ? 'sel' : ''}"><td><input type="checkbox" class="tag-chk" data-id="${r.id}" aria-label="Select ${esc(r.title)}"></td><td><img class="art" src="${r.art || window.DW_LR.art(r.id)}" alt="${esc(r.title || 'Album art')}" loading="lazy"></td><td><div class="ttl">${esc(r.title)}</div><div class="sub2">${esc(r.artist)}</div></td>${LIBF.hosts ? `<td><span class="tag" style="background:#0B1220;color:#7EC8E3;border:1px solid #7EC8E3">${esc(r.host || 'Host')}</span></td>` : ''}
       <td class="lib-qacts"><button type="button" class="lib-qbtn" data-act="next" data-id="${r.id}" title="Play next" aria-label="Play next: ${esc(r.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 5.5v13l9.5-6.5L5 5.5zm11 0h3v13h-3z"/></svg></button><button type="button" class="lib-qbtn" data-act="end" data-id="${r.id}" title="Add to queue" aria-label="Add to queue: ${esc(r.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6h10v2H4V6zm0 5h10v2H4v-2zm0 5h7v2H4v-2zm11-1h3v-3h2v3h3v2h-3v3h-2v-3h-3v-2z"/></svg></button></td>
-      <td><span class="tag t-${r.type}">${TYPES[r.type]}</span></td><td class="num">${fmt(r.duration)}</td><td class="sub2">${r.lufs != null ? r.lufs.toFixed(1) + ' LUFS · ' + (r.gain_db >= 0 ? '+' : '') + r.gain_db.toFixed(1) + ' dB' : '—'}</td>
-      <td class="sub2">${r.bpm ? r.bpm.toFixed(0) : '—'}</td><td class="sub2">${r.plays || 0}</td><td class="sub2">${new Date(r.added_at * 1000).toLocaleDateString()}</td></tr>`).join('');
+      <td><span class="tag t-${r.type}">${TYPES[r.type] || r.type || ''}</span></td><td class="num">${fmt(r.duration)}</td><td class="sub2">${r.lufs != null ? r.lufs.toFixed(1) + ' LUFS · ' + (r.gain_db >= 0 ? '+' : '') + r.gain_db.toFixed(1) + ' dB' : '—'}</td>
+      <td class="sub2">${r.bpm ? r.bpm.toFixed(0) : '—'}</td><td class="sub2">${r.plays || 0}</td><td class="sub2">${new Date(r.added_at * 1000).toLocaleDateString()}</td></tr>`).join('') + emptyRow;
   $$('#tracks tr[data-id]').forEach(tr => {
     tr.onclick = e => { if (e.target.closest('input, .lib-qbtn')) return; SEL = +tr.dataset.id; $$('#tracks tr').forEach(x => x.classList.toggle('sel', x === tr)); };
     tr.ondblclick = e => { if (e.target.closest('.lib-qbtn')) return; qadd(0, +tr.dataset.id); };
@@ -194,7 +228,18 @@ async function loadLib() {
   const all = $('#tagChkAll'); if (all) all.onchange = () => $$('#tracks .tag-chk').forEach(c => c.checked = all.checked);
   loadQueue(); loadHist();
 }
-$('#q').oninput = e => { LIBF.q = e.target.value; clearTimeout(window._qt); window._qt = setTimeout(loadLib, 250); };
+function scheduleLibSearch() {
+  if ($('#q')) LIBF.q = $('#q').value;
+  clearTimeout(window._qt);
+  window._qt = setTimeout(() => loadLib({fromSearch: true}), 250);
+}
+if ($('#q')) {
+  $('#q').oninput = scheduleLibSearch;
+  $('#q').addEventListener('search', scheduleLibSearch);
+  $('#q').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(window._qt); loadLib({fromSearch: true}); }
+  });
+}
 $$('#p-library .ph .seg .cap').forEach(b => b.onclick = () => {
   $$('#p-library .ph .seg .cap').forEach(x => x.classList.toggle('lit', x === b));
   const v = b.dataset.v;
@@ -330,6 +375,28 @@ function upJobRow(file) {
     }
   };
 }
+/* upload-resilience (2026-12-01): the API can be restarted/slow under load; 502/503/504 and dropped connections are
+   transient. Retry with exponential backoff + jitter, never fail a file because a status poll failed. */
+const UP_TRANSIENT = new Set([502, 503, 504]);
+const upSleep = ms => new Promise(r => setTimeout(r, ms));
+async function upApi(path, opt = {}, tries = 40, onWait) {
+  if (DEMO) return api(path, opt);
+  for (let i = 0; ; i++) {
+    let r = null;
+    try {
+      r = await fetch(path, {credentials: 'same-origin', method: opt.method || 'GET', body: opt.body,
+        headers: {'Content-Type': 'application/json', 'X-ETB': '1'}});
+    } catch (e) { r = null; }
+    if (r && r.ok) return r.json();
+    if (r && r.status === 401) { document.body.classList.add('need-login'); throw new Error('auth'); }
+    if (r && !UP_TRANSIENT.has(r.status)) {
+      const err = new Error(((await r.text()) || '').slice(0, 200) || ('HTTP ' + r.status)); err.status = r.status; throw err;
+    }
+    if (i >= tries) { const err = new Error('server not answering'); err.transient = true; throw err; }
+    if (onWait) onWait(i + 1);
+    await upSleep(Math.min(30000, 1000 * 2 ** Math.min(i, 5)) * (0.75 + Math.random() * 0.5));
+  }
+}
 function patchChunk(id, offset, blob, onProg) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
@@ -341,10 +408,12 @@ function patchChunk(id, offset, blob, onProg) {
     x.upload.onprogress = e => { if (e.lengthComputable && onProg) onProg(offset + e.loaded, offset + blob.size); };
     x.onload = () => {
       if (x.status === 409) { const err = new Error('offset'); err.resume = true; reject(err); return; }
+      if (UP_TRANSIENT.has(x.status) || x.status === 0) { const err = new Error('server busy (' + x.status + ')'); err.resume = true; reject(err); return; }
       if (x.status < 200 || x.status >= 300) { reject(new Error((x.responseText || '').slice(0, 200) || ('upload failed ' + x.status))); return; }
       try { resolve(JSON.parse(x.responseText)); } catch (e) { reject(e); }
     };
     x.onerror = () => { const err = new Error('network'); err.resume = true; reject(err); };
+    x.ontimeout = x.onabort = () => { const err = new Error('network'); err.resume = true; reject(err); };
     x.send(blob);
   });
 }
@@ -352,9 +421,10 @@ async function uploadBytes(file, type, row) {
   const key = `dw.up:${file.name}:${file.size}:${file.lastModified}`;
   const chunk = 8 * 1048576;
   let st = null, saved = localStorage.getItem(key), tries = 0;
-  if (saved) { try { st = await api('/api/uploads/' + saved); } catch (e) { st = null; } }
+  const wait = n => row.update(0, file.size, `Server busy — retrying (${n})…`);
+  if (saved) { try { st = await upApi('/api/uploads/' + saved, {}, 8, wait); } catch (e) { if (e.message === 'auth') throw e; st = null; } }
   if (!st || (st.status !== 'receiving' && st.status !== 'processing' && st.status !== 'queued')) {
-    st = await post('/api/uploads', {name: file.name, size: file.size, type: type || 'music'});
+    st = await upApi('/api/uploads', {method: 'POST', body: JSON.stringify({name: file.name, size: file.size, type: type || 'music'})}, 40, wait);
   }
   localStorage.setItem(key, st.id);
   const t0 = Date.now();
@@ -370,22 +440,35 @@ async function uploadBytes(file, type, row) {
       });
       tries = 0;
     } catch (err) {
-      if (!err.resume || ++tries > 12) throw err;
-      row.update(st.offset || 0, file.size, `Connection dropped — resuming (${tries})…`);
-      await new Promise(r => setTimeout(r, Math.min(15000, 1000 * 2 ** tries)));
-      try { st = await api('/api/uploads/' + st.id); } catch (e) {}
+      if (!err.resume || ++tries > 40) throw err;
+      row.update(st.offset || 0, file.size, `Server busy or connection dropped — resuming (${tries})…`);
+      await upSleep(Math.min(30000, 1000 * 2 ** Math.min(tries, 5)) * (0.75 + Math.random() * 0.5));
+      try { st = await upApi('/api/uploads/' + st.id, {}, 3); } catch (e) { if (e.message === 'auth') throw e; }
     }
   }
   return st;
 }
 async function watchIngest(st, file, row) {
-  const t0 = Date.now();
+  const t0 = Date.now(); let notFound = 0;
   while (st.status === 'processing' || st.status === 'queued' || st.status === 'receiving') {
-    if (Date.now() - t0 > 30 * 60 * 1000) throw new Error('processing timed out');
+    const waited = Date.now() - t0;
+    if (waited > 3 * 3600 * 1000) {      // long queue: stop polling, but this is NOT a failure
+      row.update(file.size, file.size, '⏳ queued on server — it will appear in the Library by itself', 'analyzing');
+      return Object.assign({}, st, {_pending: true});
+    }
     const phase = st.phase && st.phase !== 'queued' ? st.phase : (st.status === 'queued' ? 'queued' : 'analyzing');
-    row.update(file.size, file.size, `Uploaded — ${phase}…`, 'analyzing');
-    await new Promise(r => setTimeout(r, 800));
-    st = await api('/api/uploads/' + st.id);
+    row.update(file.size, file.size, waited > 5 * 60 * 1000 ? `Queued on server (${phase}) — safe to leave; it finishes by itself` : `Uploaded — ${phase}…`, 'analyzing');
+    await upSleep(waited > 5 * 60 * 1000 ? 10000 : 800);
+    try { st = await upApi('/api/uploads/' + st.id, {}, 6); notFound = 0; }
+    catch (e) {                          // a failed poll never fails the file: the server may just be restarting
+      if (e.message === 'auth') throw e;
+      if (e.status === 404 && ++notFound >= 5) throw new Error('upload not found on server');
+      await upSleep(5000);
+    }
+  }
+  if (st.status === 'rejected' && /^duplicate/i.test(st.reason || '')) {
+    row.update(file.size, file.size, '✓ already in the library — ' + (st.reason || '').slice(0, 90), 'ok');
+    return st;
   }
   if (st.status === 'rejected') throw new Error(st.reason || 'rejected');
   if (st.status !== 'done') throw new Error(st.reason || ('upload ' + (st.status || 'failed')));
@@ -443,7 +526,7 @@ $('#up').onchange = async e => {
   else setUpStatus(`Uploaded ${ok.length} file${ok.length === 1 ? '' : 's'}` + (analyzing ? ` · analyzing ${analyzing} in the background` : ''), analyzing ? '' : 'ok');
   const waitDone = async () => {
     const start = Date.now();
-    while (ok.length + bad.length < jobs.length && Date.now() - start < 30 * 60 * 1000) await new Promise(r => setTimeout(r, 500));
+    while (ok.length + bad.length < jobs.length && Date.now() - start < 3.2 * 3600 * 1000) await new Promise(r => setTimeout(r, 500));
     if (bad.length && !ok.length) setUpStatus('Upload failed: ' + bad.join(' · '), 'err');
     else if (bad.length) setUpStatus(`Uploaded ${ok.length}, failed ${bad.length}: ${bad.join(' · ')}`, 'err');
     else setUpStatus(`Uploaded ${ok.length} file${ok.length === 1 ? '' : 's'}: ${ok.join(', ')}`, 'ok');
@@ -477,6 +560,16 @@ function upnRow(r, kind) {
       <div class="upn-body"><div class="ttl">${esc(r.title || '—')}</div><div class="sub2">${esc(sub)}</div></div>
       ${tag}${acts}</div>`;
 }
+function optQueue(qid, act) {
+  document.querySelectorAll('.upn').forEach(root => {
+    const el = root.querySelector('[data-qid="' + qid + '"]'); if (!el) return;
+    if (act === 'del') { el.remove(); return; }
+    const items = [...root.querySelectorAll('.upn-item[data-qid]')], i = items.indexOf(el);
+    if (act === 'next' && items.length && items[0] !== el) items[0].parentNode.insertBefore(el, items[0]);
+    else if (act === 'up' && i > 0) items[i - 1].parentNode.insertBefore(el, items[i - 1]);
+    else if (act === 'down' && i >= 0 && i < items.length - 1) items[i + 1].parentNode.insertBefore(el, items[i + 1].nextSibling);
+  });
+}
 function bindQueueDrag(root) {
   if (!root) return;
   let drag = null;
@@ -499,6 +592,7 @@ function bindQueueDrag(root) {
       const ids = [...root.querySelectorAll('.upn-item[data-qid], .qrow[data-qid], .lib-qi[data-qid]')].map(x => +x.dataset.qid).filter(Boolean);
       const qid = +b.dataset.qid, act = b.dataset.qact, i = ids.indexOf(qid);
       try {
+        optQueue(qid, act);   // instant on-screen move/remove; the server call + refresh below confirm it
         if (act === 'del') await api('/api/queue/' + qid, {method:'DELETE'});
         else if (act === 'next') {
           if (i > 0) { ids.splice(i, 1); ids.unshift(qid); await api('/api/queue/order', {method:'PUT', body:JSON.stringify({order:ids})}); }
@@ -509,7 +603,7 @@ function bindQueueDrag(root) {
           await api('/api/queue/order', {method:'PUT', body:JSON.stringify({order:ids})});
         }
         await loadQueue();
-      } catch (err) { alert('Queue update failed: ' + (err && err.message ? err.message : err)); }
+      } catch (err) { alert('Queue update failed: ' + (err && err.message ? err.message : err)); loadQueue().catch(() => {}); }
     };
   });
 }
@@ -551,6 +645,7 @@ async function loadQueue() {
     forecast.length ? `<div class="silk" style="margin:6px 2px 2px">Auto rotation after that</div>` + forecast.slice(0, 6).map(r => upnRow(r, 'fc')).join('') : '',
     (!now.title && !upcoming.length) ? '<div class="upn-empty sub2">Queue empty — AutoDJ rotation decides what plays next.</div>' : ''
   ].join('');
+  if (document.querySelector('.upn .drag')) return;   // never repaint under a row that is being dragged
   const paint = (el) => { if (!el) return; el.classList.add('upn'); el.innerHTML = body; bindQueueDrag(el); };
   paint($('#queue'));
   paint($('#libQList'));
@@ -657,6 +752,7 @@ async function loadFixHealth() {
 }
 setInterval(loadFixHealth, 3000); loadFixHealth();
 setInterval(() => { if ($('#p-library') && $('#p-library').classList.contains('on') && !document.hidden) loadQueue().catch(() => {}); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#p-library') && $('#p-library').classList.contains('on')) loadQueue().catch(() => {}); });
 $$('#fixOps [data-op]').forEach(b => b.onclick = async () => { const op = b.dataset.op, lvl = b.dataset.level;
   const warn = op === 'restart_icecast' ? 'LAST RESORT: every listener disconnects for a few seconds (players reconnect by themselves).' : op === 'restart_autodj' ? 'The safety loop covers the restart.' : 'This is logged.';
   if (!confirm(`${OPN[op]}${lvl ? ' · ' + lvl.toUpperCase() : ''}?\n\n${warn}`)) return;

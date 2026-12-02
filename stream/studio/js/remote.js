@@ -223,6 +223,29 @@
     form.onclick = async e => { const x = e.target.closest('[data-x]'); if (!x) return; if (x.dataset.x === 'c') sh.hidden = true;
       if (x.dataset.x === 'd') { sh.hidden = true; if (await confirmSheet('DELETE TRACK', `Delete “${t.title}” and its file permanently?`, 'DELETE', true)) { await api('/api/library/' + t.id, {method: 'DELETE'}); loadLib(); } } };
   }
+  /* upload-resilience (2026-12-01, mirrored from the dashboard app.js?v=up2): 502/503/504 and dropped connections are transient. */
+  const UP_TRANSIENT = new Set([502, 503, 504]);
+  const upSleep = ms => new Promise(r => setTimeout(r, ms));
+  async function upApi(path, opt = {}, tries = 40, onWait) {
+    for (let i = 0; ; i++) {
+      let r = null;
+      try {
+        const o = {method: opt.method || 'GET', credentials: 'same-origin', headers: {'X-ETB': '1', ...(opt.headers || {})}};
+        if (opt.json !== undefined) { o.body = JSON.stringify(opt.json); o.headers['Content-Type'] = 'application/json'; }
+        else if (opt.body !== undefined) o.body = opt.body;
+        r = await fetch(path, o);
+      } catch (e) { r = null; }
+      if (r && r.ok) return r.headers.get('content-type')?.includes('json') ? r.json() : r.text();
+      if (r && r.status === 401) { showLogin(); throw new Error('signed out'); }
+      if (r && !UP_TRANSIENT.has(r.status)) {
+        const t = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text();
+        const err = new Error((t && t.detail) || t || ('HTTP ' + r.status)); err.status = r.status; throw err;
+      }
+      if (i >= tries) { const err = new Error('server not answering'); err.transient = true; throw err; }
+      if (onWait) onWait(i + 1);
+      await upSleep(Math.min(30000, 1000 * 2 ** Math.min(i, 5)) * (0.75 + Math.random() * 0.5));
+    }
+  }
   // resumable uploads: 4 MB chunks, fsync'd server side; on a drop we ask the server for its offset and continue
   const CHUNK = 4 * 1048576;
   async function uploadFile(file, kind) {
@@ -237,20 +260,28 @@
       loadVid(); return;
     }
     let m; const saved = localStorage.getItem(key);
-    try { m = saved ? await api('/api/uploads/' + saved) : null; } catch (e) { m = null; }
-    if (!m || m.status !== 'receiving') m = await api('/api/uploads', {method: 'POST', json: {name: file.name, size: file.size, type: $('#upType').value, category: $('#upCat').value || null}});
+    const wait = n => { stl.textContent = `Server busy — retrying (${n})…`; };
+    try { m = saved ? await upApi('/api/uploads/' + saved, {}, 8, wait) : null; } catch (e) { if (String(e.message) === 'signed out') throw e; m = null; }
+    if (!m || (m.status !== 'receiving' && m.status !== 'processing' && m.status !== 'queued')) m = await upApi('/api/uploads', {method: 'POST', json: {name: file.name, size: file.size, type: $('#upType').value, category: $('#upCat').value || null}}, 40, wait);
     localStorage.setItem(key, m.id); let tries = 0;
-    while (m.offset < m.size) {
+    while (m.status === 'receiving' && m.offset < m.size) {
       try { const end = Math.min(m.size, m.offset + CHUNK);
-        m = await api('/api/uploads/' + m.id, {method: 'PATCH', headers: {'Upload-Offset': String(m.offset), 'Content-Type': 'application/offset+octet-stream'}, body: file.slice(m.offset, end)});
+        m = await upApi('/api/uploads/' + m.id, {method: 'PATCH', headers: {'Upload-Offset': String(m.offset), 'Content-Type': 'application/offset+octet-stream'}, body: file.slice(m.offset, end)}, 1);
         tries = 0; bar.style.width = (m.offset / m.size * 100) + '%'; stl.textContent = `${fmtB(m.offset)} / ${fmtB(m.size)}`;
-      } catch (e) { tries++; stl.textContent = `connection dropped — resuming (${tries})…`; await new Promise(r => setTimeout(r, Math.min(15000, 1000 * 2 ** tries)));
-        try { m = await api('/api/uploads/' + m.id); } catch (_) {} if (tries > 12) { stl.textContent = 'paused — reopen this page to resume'; return; } }
+      } catch (e) { if (String(e.message) === 'signed out') throw e; tries++; stl.textContent = `Server busy or connection dropped — resuming (${tries})…`; await upSleep(Math.min(30000, 1000 * 2 ** Math.min(tries, 5)) * (0.75 + Math.random() * 0.5));
+        try { m = await upApi('/api/uploads/' + m.id, {}, 3); } catch (_) { if (String(_.message) === 'signed out') throw _; } if (tries > 40) { stl.textContent = 'paused — reopen this page to resume'; return; } }
     }
     stl.textContent = 'checking audio (decode, loudness, BPM, duplicates)…';
-    for (let i = 0; i < 600 && m.status === 'processing'; i++) { await new Promise(r => setTimeout(r, 1000)); m = await api('/api/uploads/' + m.id); }
+    const t0 = Date.now(); let notFound = 0;
+    while (m.status === 'processing' || m.status === 'queued' || m.status === 'receiving') {
+      if (Date.now() - t0 > 3 * 3600 * 1000) { row.classList.add('ok'); stl.textContent = '⏳ queued on server — it will appear in the Library by itself'; return; }
+      await upSleep(Date.now() - t0 > 5 * 60 * 1000 ? 10000 : 800);
+      try { m = await upApi('/api/uploads/' + m.id, {}, 6); notFound = 0; }
+      catch (e) { if (String(e.message) === 'signed out') throw e; if (e.status === 404 && ++notFound >= 5) throw new Error('upload not found on server'); }
+    }
     localStorage.removeItem(key);
-    if (m.status === 'done') { row.classList.add('ok'); stl.textContent = `✓ in the library · ${m.track.lufs != null ? m.track.lufs.toFixed(1) + ' LUFS' : ''}${m.track.bpm ? ' · ' + Math.round(m.track.bpm) + ' BPM' : ''}${m.track.has_art ? ' · artwork' : ''}`; loadLib(); }
+    if (m.status === 'rejected' && /^duplicate/i.test(m.reason || '')) { row.classList.add('ok'); stl.textContent = '✓ already in the library — ' + (m.reason || '').slice(0, 90); loadLib(); }
+    else if (m.status === 'done') { row.classList.add('ok'); stl.textContent = `✓ in the library · ${m.track.lufs != null ? m.track.lufs.toFixed(1) + ' LUFS' : ''}${m.track.bpm ? ' · ' + Math.round(m.track.bpm) + ' BPM' : ''}${m.track.has_art ? ' · artwork' : ''}`; loadLib(); }
     else { row.classList.add('bad'); stl.textContent = '✕ rejected: ' + (m.reason || m.status); }
   }
   async function uploadAll(files, kind) { for (const f of files) await uploadFile(f, kind).catch(e => toast(e.message, true)); }

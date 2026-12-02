@@ -993,3 +993,10 @@ html:not([data-show-ideas="on"]) .sn-show-ideas{display:none!important}
 @media(prefers-reduced-motion:reduce){
   .mgr-avatar.is-pixel .mgr-pixel-room{display:flex}
 }
+
+/* library search: empty state + keep the search bar usable on a phone under the sticky air bar */
+.lib-empty td{padding:28px 16px !important;text-align:center;color:#8e95a5;font:500 13px Inter;white-space:normal}
+@media (max-width:900px){
+  #p-library .ph{position:sticky;top:0;z-index:9;background:#07080a;padding:8px 4px 10px;margin-left:-4px;margin-right:-4px}
+  #q.input.search{scroll-margin-top:8px}
+}
